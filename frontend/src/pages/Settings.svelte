@@ -108,8 +108,9 @@
           class:selected={appearance.preference === option.value}
           onclick={() => (appearance.preference = option.value)}
           aria-pressed={appearance.preference === option.value}
-          ><option.icon size={21} />{option.label}</button
-        >{/each}
+        >
+          <option.icon size={21} />{option.label}
+        </button>{/each}
     </div>
   </section>
   <section class="settings-section">
@@ -121,8 +122,10 @@
       <Button
         variant="outline"
         disabled={!supported || busy}
-        onclick={() => (addOpen = true)}><Plus size={16} />Add passkey</Button
+        onclick={() => (addOpen = true)}
       >
+        <Plus size={16} />Add passkey
+      </Button>
     </div>
     {#if loading}<p class="muted">Loading passkeys…</p>{:else if !keys.length}<p
         class="quiet-empty"
@@ -130,15 +133,17 @@
         <Fingerprint size={22} />No passkeys yet. Add one to skip the password.
       </p>{:else}<div class="passkey-list">
         {#each keys as key (key.id)}<div>
-            <Fingerprint size={22} /><span
-              ><strong>{key.name || 'Passkey'}</strong><small
-                >Added {new Date(key.createdAt).toLocaleDateString()}</small
-              ></span
-            ><button
+            <Fingerprint size={22} /><span>
+              <strong>{key.name || 'Passkey'}</strong><small>
+                Added {new Date(key.createdAt).toLocaleDateString()}
+              </small>
+            </span><button
               class="icon-control"
               aria-label={`Delete ${key.name || 'passkey'}`}
-              onclick={() => (deleting = key)}><Trash2 size={17} /></button
+              onclick={() => (deleting = key)}
             >
+              <Trash2 size={17} />
+            </button>
           </div>{/each}
       </div>{/if}{#if !supported}<p class="small muted">
         Passkeys require a supported browser and a secure connection.
@@ -152,19 +157,19 @@
           {auth.session?.user?.email || auth.session?.user?.username || ''}
         </p>
       </div>
-      <Button variant="outline" disabled={busy} onclick={logout}
-        ><LogOut size={16} />Sign out</Button
-      >
+      <Button variant="outline" disabled={busy} onclick={logout}>
+        <LogOut size={16} />Sign out
+      </Button>
     </div>
   </section>
 </section>
-<Dialog.Root bind:open={addOpen}
-  ><Dialog.Content
-    ><Dialog.Header
-      ><Dialog.Title>Add a passkey</Dialog.Title><Dialog.Description
-        >Give this passkey a name. Your browser will then ask where to save it.</Dialog.Description
-      ></Dialog.Header
-    >
+<Dialog.Root bind:open={addOpen}>
+  <Dialog.Content>
+    <Dialog.Header>
+      <Dialog.Title>Add a passkey</Dialog.Title><Dialog.Description>
+        Give this passkey a name. Your browser will then ask where to save it.
+      </Dialog.Description>
+    </Dialog.Header>
     <form
       class="form-stack"
       onsubmit={(e) => {
@@ -179,28 +184,31 @@
       />{#if error}<p role="alert" class="error-message">{error}</p>{/if}<Button
         type="submit"
         disabled={busy}
-        >{busy ? 'Waiting for your browser…' : 'Create passkey'}</Button
       >
-    </form></Dialog.Content
-  ></Dialog.Root
->
+        {busy ? 'Waiting for your browser…' : 'Create passkey'}
+      </Button>
+    </form>
+  </Dialog.Content>
+</Dialog.Root>
 <Dialog.Root
   open={!!deleting}
   onOpenChange={(open) => {
     if (!open) deleting = null;
   }}
-  ><Dialog.Content
-    ><Dialog.Header
-      ><Dialog.Title>Delete this passkey?</Dialog.Title><Dialog.Description
-        >{deleting?.name || 'This passkey'} will no longer be available for signing
-        in.</Dialog.Description
-      ></Dialog.Header
-    >
-    <div class="actions">
-      <Button variant="outline" onclick={() => (deleting = null)}>Cancel</Button
-      ><Button variant="destructive" disabled={busy} onclick={remove}
-        >Delete passkey</Button
-      >
-    </div></Dialog.Content
-  ></Dialog.Root
 >
+  <Dialog.Content>
+    <Dialog.Header>
+      <Dialog.Title>Delete this passkey?</Dialog.Title><Dialog.Description>
+        {deleting?.name || 'This passkey'} will no longer be available for signing
+        in.
+      </Dialog.Description>
+    </Dialog.Header>
+    <div class="actions">
+      <Button variant="outline" onclick={() => (deleting = null)}>
+        Cancel
+      </Button><Button variant="destructive" disabled={busy} onclick={remove}>
+        Delete passkey
+      </Button>
+    </div>
+  </Dialog.Content>
+</Dialog.Root>

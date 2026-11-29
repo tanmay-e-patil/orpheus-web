@@ -14,13 +14,14 @@
   onOpenChange={(open) => {
     if (!open) onclose();
   }}
-  ><Dialog.Content class="video-dialog"
-    ><Dialog.Header
-      ><Dialog.Title>{video?.title || 'Audio source preview'}</Dialog.Title
-      ><Dialog.Description
-        >{video?.channelTitle ||
-          'Preview the selected audio source.'}</Dialog.Description
-      ></Dialog.Header
-    >{#if video}<VideoFrame id={video.id} {lyrics} />{/if}</Dialog.Content
-  ></Dialog.Root
 >
+  <Dialog.Content class="video-dialog">
+    <Dialog.Header>
+      <Dialog.Title>
+        {video?.title || 'Audio source preview'}
+      </Dialog.Title><Dialog.Description>
+        {video?.channelTitle || 'Preview the selected audio source.'}
+      </Dialog.Description>
+    </Dialog.Header>{#if video}<VideoFrame id={video.id} {lyrics} />{/if}
+  </Dialog.Content>
+</Dialog.Root>

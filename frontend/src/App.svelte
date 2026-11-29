@@ -115,11 +115,13 @@
     class="app-layout"
   >
     <aside class="sidebar">
-      <a class="wordmark" href="/home" aria-label="Orpheus home"
-        ><span class="brand-mark"><AudioLines size={23} /></span><span
-          class="brand-name">orpheus</span
-        ><span class="brand-dot">.</span></a
-      >
+      <a class="wordmark" href="/home" aria-label="Orpheus home">
+        <span class="brand-mark"><AudioLines size={23} /></span><span
+          class="brand-name"
+        >
+          orpheus
+        </span><span class="brand-dot">.</span>
+      </a>
       <nav aria-label="Primary">
         {#each nav as item}<a
             class:active={active(item.href)}
@@ -127,10 +129,11 @@
             aria-label={item.label}
             title={item.label}
             aria-current={active(item.href) ? 'page' : undefined}
-            ><item.icon size={18} strokeWidth={1.7} /><span class="nav-label"
-              >{item.label}</span
-            ></a
-          >{/each}
+          >
+            <item.icon size={18} strokeWidth={1.7} /><span class="nav-label">
+              {item.label}
+            </span>
+          </a>{/each}
       </nav>
       <a
         class="sidebar-footer"
@@ -138,19 +141,21 @@
         aria-label={`Account settings: ${accountName}`}
         title={accountName}
       >
-        <span class="account-avatar"
-          >{accountName.slice(0, 1).toUpperCase()}</span
-        >
+        <span class="account-avatar">
+          {accountName.slice(0, 1).toUpperCase()}
+        </span>
         <div><strong>{accountName}</strong></div>
         <ChevronRight class="account-chevron" size={16} />
       </a>
     </aside>
     <header class="mobile-header">
-      <a href="/home" class="wordmark"
-        ><AudioLines size={22} /><span class="brand-name">orpheus</span><span
-          class="brand-dot">.</span
-        ></a
-      >
+      <a href="/home" class="wordmark">
+        <AudioLines size={22} /><span class="brand-name">orpheus</span><span
+          class="brand-dot"
+        >
+          .
+        </span>
+      </a>
     </header>
     <main id="main" tabindex="-1">
       {#key route.path}
@@ -173,8 +178,9 @@
           href={item.href}
           class:active={active(item.href)}
           aria-current={active(item.href) ? 'page' : undefined}
-          ><item.icon size={21} strokeWidth={1.7} /><span>{item.label}</span></a
-        >{/each}
+        >
+          <item.icon size={21} strokeWidth={1.7} /><span>{item.label}</span>
+        </a>{/each}
     </nav>
     <Player />
   </div>

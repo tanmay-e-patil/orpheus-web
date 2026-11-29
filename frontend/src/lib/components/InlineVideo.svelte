@@ -284,13 +284,15 @@
       <a
         href={`https://www.youtube.com/watch?v=${encodeURIComponent(id)}`}
         target="_blank"
-        rel="noreferrer">Watch on YouTube</a
+        rel="noreferrer"
       >
+        Watch on YouTube
+      </a>
     </div>
   {:else if active && blocked}
-    <button class="inline-video-loading" onclick={() => activate(true)}
-      >Play video</button
-    >
+    <button class="inline-video-loading" onclick={() => activate(true)}>
+      Play video
+    </button>
   {:else if active && loading}
     <span class="inline-video-loading" role="status">Loading video…</span>
   {/if}

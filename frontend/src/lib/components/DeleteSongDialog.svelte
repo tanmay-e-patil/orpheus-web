@@ -66,11 +66,13 @@
         bind:ref={cancelButton}
         variant="outline"
         disabled={busy}
-        onclick={onclose}>Cancel</Button
+        onclick={onclose}
       >
-      <Button variant="destructive" disabled={busy} onclick={remove}
-        >{busy ? 'Deleting…' : 'Delete song'}</Button
-      >
+        Cancel
+      </Button>
+      <Button variant="destructive" disabled={busy} onclick={remove}>
+        {busy ? 'Deleting…' : 'Delete song'}
+      </Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
