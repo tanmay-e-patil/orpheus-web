@@ -64,8 +64,10 @@
           data-lyric-index={index}
           class:active={active === index}
           aria-current={active === index ? 'true' : undefined}
-          onclick={() => onseek(line.timeMs / 1000)}>{line.text || '♪'}</button
-        >{/each}
+          onclick={() => onseek(line.timeMs / 1000)}
+        >
+          {line.text || '♪'}
+        </button>{/each}
     </div>{:else}<pre class="plain-lyrics">{plainLyrics ||
         emptyMessage}</pre>{/if}
 </div>

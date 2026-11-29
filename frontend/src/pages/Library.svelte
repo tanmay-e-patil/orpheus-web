@@ -265,37 +265,37 @@
       <DropdownMenu.Root>
         <DropdownMenu.Trigger class="sort-control" aria-label="Sort songs">
           <ArrowDownUp size={15} />
-          <span
-            >{sortOptions.find((option) => option.value === sort)?.label ||
-              'Artist A–Z'}</span
-          >
+          <span>
+            {sortOptions.find((option) => option.value === sort)?.label ||
+              'Artist A–Z'}
+          </span>
           <ChevronDown size={14} />
         </DropdownMenu.Trigger>
         <DropdownMenu.Content align="end" class="library-sort-menu">
           <DropdownMenu.RadioGroup bind:value={sort}>
             {#each sortOptions as option}
-              <DropdownMenu.RadioItem value={option.value} closeOnSelect
-                >{option.label}</DropdownMenu.RadioItem
-              >
+              <DropdownMenu.RadioItem value={option.value} closeOnSelect>
+                {option.label}
+              </DropdownMenu.RadioItem>
             {/each}
           </DropdownMenu.RadioGroup>
         </DropdownMenu.Content>
       </DropdownMenu.Root>
     </div>
     <div class="collection-label">
-      <span
-        >{query
+      <span>
+        {query
           ? `${results.length} ${results.length === 1 ? 'result' : 'results'}`
-          : ''}</span
-      >
+          : ''}
+      </span>
       {#if hydrating}<span>Loading the rest of your library…</span>{/if}
     </div>
   </div>
   {#if error}<div class="inline-error" role="alert">
       <p>{error}</p>
-      <Button variant="outline" onclick={() => library.version++}
-        >Try again</Button
-      >
+      <Button variant="outline" onclick={() => library.version++}>
+        Try again
+      </Button>
     </div>{/if}
   {#if loading}<div class="song-skeletons" aria-label="Loading songs">
       {#each Array(7) as _}<div class="song-skeleton">
@@ -320,15 +320,16 @@
       <Button
         variant="outline"
         onclick={() => (query ? (query = '') : navigate('/discover'))}
-        >{query ? 'Clear search' : 'Find your first song'}</Button
       >
+        {query ? 'Clear search' : 'Find your first song'}
+      </Button>
     </div>
   {:else}
     <div class="song-list" role="list" aria-label="Library songs">
       <div class="song-columns" aria-hidden="true">
-        <span>#</span><span>SONG</span><span>ALBUM</span><span
-          >{sort === 'mostPlayed' ? 'PLAYS' : 'TIME'}</span
-        ><span></span>
+        <span>#</span><span>SONG</span><span>ALBUM</span><span>
+          {sort === 'mostPlayed' ? 'PLAYS' : 'TIME'}
+        </span><span></span>
       </div>
       {#each visible as song, index (song.trackId)}
         <div
@@ -336,70 +337,78 @@
           class:current={player.song?.trackId === song.trackId}
           role="listitem"
         >
-          <span class="song-number"
-            >{#if player.song?.trackId === song.trackId}<span
+          <span class="song-number">
+            {#if player.song?.trackId === song.trackId}<span
                 class="playing-equalizer"
                 class:active={player.status === 'playing'}
                 role="img"
                 aria-label={player.status === 'playing'
                   ? 'Playing'
                   : 'Selected song'}
-                ><span></span><span></span><span></span><span></span></span
-              >{:else}{String(index + 1).padStart(2, '0')}{/if}</span
-          >
+              >
+                <span></span><span></span><span></span><span></span>
+              </span>{:else}{String(index + 1).padStart(2, '0')}{/if}
+          </span>
           <button
             class="song-main"
             onclick={() => select(song)}
             aria-label={`Play ${song.name}`}
-            ><Artwork
+          >
+            <Artwork
               src={song.albumArt}
               onfailed={() => refreshArtwork(song.trackId)}
-            /><span class="song-info"
-              ><strong>{song.name}</strong><span
-                >{song.artistName}{#if !song.isAvailable}<span
+            /><span class="song-info">
+              <strong>{song.name}</strong><span>
+                {song.artistName}{#if !song.isAvailable}<span
                     class="unavailable-note"
                   >
-                    · Audio unavailable</span
-                  >{/if}</span
-              ></span
-            ></button
-          >
-          <span class="song-album" title={song.albumName}>{song.albumName}</span
-          >
-          <span class="song-duration"
-            >{#if !song.isAvailable}<span
+                    · Audio unavailable
+                  </span>{/if}
+              </span>
+            </span>
+          </button>
+          <span class="song-album" title={song.albumName}>
+            {song.albumName}
+          </span>
+          <span class="song-duration">
+            {#if !song.isAvailable}<span
                 class="unavailable-dot"
                 title="Audio unavailable"
                 aria-label="Audio unavailable"
               ></span>{:else if sort === 'mostPlayed'}{song.playCount ||
-                0}{:else}{duration(song.duration)}{/if}</span
-          >
-          <DropdownMenu.Root
-            ><DropdownMenu.Trigger
+                0}{:else}{duration(song.duration)}{/if}
+          </span>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger
               class="icon-control song-menu"
               aria-label={`Actions for ${song.name}`}
-              ><MoreHorizontal size={20} /></DropdownMenu.Trigger
-            ><DropdownMenu.Content align="end"
-              ><DropdownMenu.Item onclick={() => select(song)}
-                ><Play size={15} />Play song</DropdownMenu.Item
-              ><DropdownMenu.Item
+            >
+              <MoreHorizontal size={20} />
+            </DropdownMenu.Trigger><DropdownMenu.Content align="end">
+              <DropdownMenu.Item onclick={() => select(song)}>
+                <Play size={15} />Play song
+              </DropdownMenu.Item><DropdownMenu.Item
                 onclick={() =>
                   navigate(`/songs/${encodeURIComponent(song.trackId)}/edit`)}
-                ><Pencil size={15} />Edit song</DropdownMenu.Item
-              ><DropdownMenu.Item
+              >
+                <Pencil size={15} />Edit song
+              </DropdownMenu.Item><DropdownMenu.Item
                 variant="destructive"
                 onclick={() => (deleting = song)}
-                ><Trash2 size={15} />Delete song</DropdownMenu.Item
-              ></DropdownMenu.Content
-            ></DropdownMenu.Root
-          >
+              >
+                <Trash2 size={15} />Delete song
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
         </div>
       {/each}
     </div>
     {#if results.length > limit}<Button
         variant="ghost"
-        onclick={() => (limit += 100)}>Show more songs</Button
-      >{/if}
+        onclick={() => (limit += 100)}
+      >
+        Show more songs
+      </Button>{/if}
   {/if}
   <div bind:this={boundary} class="scroll-boundary"></div>
 </section>

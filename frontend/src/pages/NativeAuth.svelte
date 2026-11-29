@@ -114,9 +114,9 @@
             />{/if}
         </Button>
       {/if}
-      <Button variant="ghost" disabled={busy} onclick={signOut}
-        ><LogOut size={16} />Use another account</Button
-      >
+      <Button variant="ghost" disabled={busy} onclick={signOut}>
+        <LogOut size={16} />Use another account
+      </Button>
     {/if}
     {#if error}<p class="error-message" role="alert">{error}</p>{/if}
   </main>

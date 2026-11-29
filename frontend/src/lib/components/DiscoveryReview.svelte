@@ -450,8 +450,11 @@
 
 <section class="page discovery-review">
   <div class="workflow-top">
-    <a class="back-link" href="/discover"><ArrowLeft size={15} />New search</a
-    >{#if !saved}<span class="small muted">Draft saved automatically</span>{/if}
+    <a class="back-link" href="/discover">
+      <ArrowLeft size={15} />New search
+    </a>{#if !saved}<span class="small muted">
+        Draft saved automatically
+      </span>{/if}
   </div>
   <header class="page-heading compact">
     <div>
@@ -463,14 +466,17 @@
       <Skeleton class="h-3 w-3 rounded-full" aria-hidden="true" />{activity ||
         'Saving your song…'}
     </div>{/if}
-  {#if error}<Alert.Root variant="destructive" class="mb-5"
-      ><Alert.Title>Could not complete your request</Alert.Title
-      ><Alert.Description>{error}</Alert.Description>
+  {#if error}<Alert.Root variant="destructive" class="mb-5">
+      <Alert.Title>
+        Could not complete your request
+      </Alert.Title><Alert.Description>{error}</Alert.Description>
       {#if !selected}<Button
           variant="outline"
           disabled={busy}
-          onclick={() => run(prepare)}>Try again</Button
-        >{/if}
+          onclick={() => run(prepare)}
+        >
+          Try again
+        </Button>{/if}
     </Alert.Root>{/if}
   <div class="discovery-review-grid">
     <div class="review-main">
@@ -524,11 +530,11 @@
   {#each draft.saveResults || [] as result}{#if !result.success}<Alert.Root
         variant="destructive"
         class="mt-4"
-        ><Alert.Description
-          >{result.error ||
-            'Could not save this song. Please retry.'}</Alert.Description
-        ></Alert.Root
-      >{/if}{/each}
+      >
+        <Alert.Description>
+          {result.error || 'Could not save this song. Please retry.'}
+        </Alert.Description>
+      </Alert.Root>{/if}{/each}
   <footer class="review-save-actions" aria-label="Save song">
     {#if saved}
       <div class="review-save-confirmation" role="status">
@@ -542,8 +548,9 @@
         href="/home?sort=recentlyAdded"
         variant="outline"
         class="review-save-button"
-        >Go to your library<ArrowRight size={16} /></Button
       >
+        Go to your library<ArrowRight size={16} />
+      </Button>
     {:else}
       <Button
         type="submit"

@@ -222,9 +222,9 @@
 </script>
 
 <section class="page editor-page">
-  <a href="/home" class="back-link"
-    ><ArrowLeft size={16} />Back to your library</a
-  >
+  <a href="/home" class="back-link">
+    <ArrowLeft size={16} />Back to your library
+  </a>
   {#if loading}<p class="loading-note" role="status">
       Opening song…
     </p>{:else if song}
@@ -234,15 +234,16 @@
         <h1>{song.name}</h1>
         <p class="muted">{song.artistName} · {song.albumName}</p>
         <div class="actions">
-          <span class="availability" class:ready={song.isAvailable}
-            ><span></span>{song.isAvailable
+          <span class="availability" class:ready={song.isAvailable}>
+            <span></span>{song.isAvailable
               ? 'Audio ready'
-              : 'Audio unavailable'}</span
-          >{#if song.isAvailable}<Button
+              : 'Audio unavailable'}
+          </span>{#if song.isAvailable}<Button
               variant="outline"
               onclick={() => setQueue([song!], 0)}
-              ><Play size={15} />Play song</Button
-            >{/if}
+            >
+              <Play size={15} />Play song
+            </Button>{/if}
         </div>
       </div>
     </header>
@@ -260,32 +261,32 @@
         </div>
       </div>
       <div class="form-grid">
-        {#each fields as field}<label
-            >{field.label}<Input
+        {#each fields as field}<label>
+            {field.label}<Input
               bind:value={metadata[field.key]}
               required={field.required}
               placeholder={field.key === 'releaseDate'
                 ? 'YYYY or YYYY-MM-DD; blank keeps the current date'
                 : ''}
-            /></label
-          >{/each}<label
-          >Duration<Input value={duration(song.duration)} readonly /></label
-        >
+            />
+          </label>{/each}<label>
+          Duration<Input value={duration(song.duration)} readonly />
+        </label>
       </div>
       <div class="actions split">
-        <Button variant="ghost" disabled={busy} onclick={findMetadata}
-          ><Search size={15} />Find matching song info</Button
-        ><Button type="submit" disabled={busy}
-          >Save song info<Check size={15} /></Button
-        >
+        <Button variant="ghost" disabled={busy} onclick={findMetadata}>
+          <Search size={15} />Find matching song info
+        </Button><Button type="submit" disabled={busy}>
+          Save song info<Check size={15} />
+        </Button>
       </div>
       {#if candidates.length}<div class="choice-list">
           {#each candidates as candidate}<div class="candidate-row">
-              <Artwork src={candidate.albumImageUrl} /><span
-                ><strong>{candidate.name}</strong><small
-                  >{candidate.artist} · {candidate.album}</small
-                ></span
-              ><Button
+              <Artwork src={candidate.albumImageUrl} /><span>
+                <strong>{candidate.name}</strong><small>
+                  {candidate.artist} · {candidate.album}
+                </small>
+              </span><Button
                 variant="outline"
                 onclick={() => {
                   metadata = {
@@ -296,29 +297,31 @@
                     releaseDate: candidate.releaseDate || '',
                   };
                   candidates = [];
-                }}>Use info</Button
+                }}
               >
+                Use info
+              </Button>
             </div>{/each}
         </div>{/if}
     </form>
     <details class="editor-section">
-      <summary
-        ><span
-          ><h2>Audio source</h2>
-          <span class="muted"
-            >{source?.title || 'Find a source for this song'}</span
-          ></span
-        ></summary
-      >
+      <summary>
+        <span>
+          <h2>Audio source</h2>
+          <span class="muted">
+            {source?.title || 'Find a source for this song'}
+          </span>
+        </span>
+      </summary>
       <div class="details-body">
         <form class="inline-search" onsubmit={findVideos}>
           <Input
             aria-label="Search for a replacement audio source"
             bind:value={query}
             required
-          /><Button variant="outline" type="submit" disabled={busy}
-            >Search YouTube</Button
-          >
+          /><Button variant="outline" type="submit" disabled={busy}>
+            Search YouTube
+          </Button>
         </form>
         <div class="choice-list">
           {#each videos as video}<div class="source-result">
@@ -330,23 +333,27 @@
                 </p>
                 {#if sourceWarning(song.duration, video.duration)}<small
                     class="warning"
-                    >{sourceWarning(song.duration, video.duration)}</small
-                  >{/if}
+                  >
+                    {sourceWarning(song.duration, video.duration)}
+                  </small>{/if}
                 <div class="actions">
                   <Button
                     variant="ghost"
                     onclick={() => {
                       preview = video;
                       previewLyrics = '';
-                    }}><Play size={14} />Preview</Button
-                  ><Button
+                    }}
+                  >
+                    <Play size={14} />Preview
+                  </Button><Button
                     variant="outline"
                     disabled={busy || video.id === song.youtubeVideoId}
                     onclick={() => replaceSource(video)}
-                    >{video.id === song.youtubeVideoId
-                      ? 'Current source'
-                      : 'Use this source'}</Button
                   >
+                    {video.id === song.youtubeVideoId
+                      ? 'Current source'
+                      : 'Use this source'}
+                  </Button>
                 </div>
               </div>
             </div>{/each}
@@ -354,23 +361,27 @@
       </div>
     </details>
     <details class="editor-section">
-      <summary
-        ><span
-          ><h2>Lyrics</h2>
-          <span class="muted"
-            >{synced
+      <summary>
+        <span>
+          <h2>Lyrics</h2>
+          <span class="muted">
+            {synced
               ? 'Synced lyrics available'
               : plain
                 ? 'Lyrics available'
-                : 'No lyrics'}</span
-          ></span
-        ></summary
-      >
+                : 'No lyrics'}
+          </span>
+        </span>
+      </summary>
       <div class="details-body">
         <div class="actions">
-          <Button variant="outline" disabled={busy} onclick={() => findLyrics()}
-            ><Search size={15} />Find lyrics</Button
+          <Button
+            variant="outline"
+            disabled={busy}
+            onclick={() => findLyrics()}
           >
+            <Search size={15} />Find lyrics
+          </Button>
         </div>
         <form
           class="inline-search"
@@ -384,9 +395,9 @@
             placeholder="Try another song or artist…"
             bind:value={lyricsQuery}
             required
-          /><Button variant="outline" type="submit" disabled={busy}
-            >Search</Button
-          >
+          /><Button variant="outline" type="submit" disabled={busy}>
+            Search
+          </Button>
         </form>
         {#each options as option}<article class="lyrics-choice">
             <h3>{option.trackName} · {option.artistName}</h3>
@@ -398,16 +409,19 @@
               {#if option.syncedLyrics}<Button
                   variant="ghost"
                   onclick={() => testLyrics(option.syncedLyrics || '')}
-                  >Test lyrics timing</Button
-                >{/if}<Button
+                >
+                  Test lyrics timing
+                </Button>{/if}<Button
                 variant="outline"
                 disabled={busy}
                 onclick={() =>
                   saveLyrics(
                     option.plainLyrics || '',
                     option.syncedLyrics || '',
-                  )}>Save these lyrics</Button
+                  )}
               >
+                Save these lyrics
+              </Button>
             </div>
           </article>{/each}
         <form
@@ -417,17 +431,18 @@
             saveLyrics();
           }}
         >
-          <label>Lyrics<Textarea bind:value={plain} rows={8} /></label><label
-            >Synced lyrics<Textarea bind:value={synced} rows={8} /></label
-          >
+          <label>Lyrics<Textarea bind:value={plain} rows={8} /></label><label>
+            Synced lyrics<Textarea bind:value={synced} rows={8} />
+          </label>
           <div class="actions">
             {#if synced}<Button
                 variant="ghost"
                 onclick={() => testLyrics(synced)}
-                ><Play size={14} />Test lyrics timing</Button
-              >{/if}<Button type="submit" disabled={busy}
-              >Save lyrics<Check size={15} /></Button
-            >
+              >
+                <Play size={14} />Test lyrics timing
+              </Button>{/if}<Button type="submit" disabled={busy}>
+              Save lyrics<Check size={15} />
+            </Button>
           </div>
         </form>
         {#if synced}<div class="timing-adjustment">
@@ -438,37 +453,41 @@
             <div class="actions">
               {#each [-1, -0.5, 0.5, 1] as n}<Button
                   variant="outline"
-                  onclick={() => (offset += n)}>{n > 0 ? '+' : ''}{n}s</Button
-                >{/each}<label class="offset-field"
-                >Offset (seconds)<Input
+                  onclick={() => (offset += n)}
+                >
+                  {n > 0 ? '+' : ''}{n}s
+                </Button>{/each}<label class="offset-field">
+                Offset (seconds)<Input
                   type="number"
                   step="0.01"
                   bind:value={offset}
-                /></label
-              >
+                />
+              </label>
             </div>
             <pre class="timing-preview">{adjustLrc(synced, offset)}</pre>
             <div class="actions">
               <Button
                 variant="ghost"
                 onclick={() => testLyrics(adjustLrc(synced, offset))}
-                >Test adjusted timing</Button
-              ><Button
+              >
+                Test adjusted timing
+              </Button><Button
                 disabled={busy || !offset}
                 onclick={() => saveLyrics(plain, adjustLrc(synced, offset))}
-                >Save adjusted timing</Button
               >
+                Save adjusted timing
+              </Button>
             </div>
           </div>{/if}
       </div>
     </details>
     <details class="editor-section advanced-section">
-      <summary
-        ><span
-          ><span class="eyebrow">ADVANCED</span>
-          <h2>Audio file regeneration</h2></span
-        ></summary
-      >
+      <summary>
+        <span>
+          <span class="eyebrow">ADVANCED</span>
+          <h2>Audio file regeneration</h2>
+        </span>
+      </summary>
       <div class="details-body">
         <p class="muted">
           Rebuild the audio file from the current audio source.
@@ -486,8 +505,10 @@
                   () => api.regenerateSong(id),
                   'Audio regeneration requested.',
                 ),
-            })}><RefreshCw size={16} />Regenerate audio file</Button
+            })}
         >
+          <RefreshCw size={16} />Regenerate audio file
+        </Button>
       </div>
     </details>
   {:else}<div class="empty">
@@ -506,23 +527,28 @@
   onOpenChange={(open) => {
     if (!open) confirmation = null;
   }}
-  ><Dialog.Content
-    ><Dialog.Header
-      ><Dialog.Title>{confirmation?.title || 'Confirm action'}</Dialog.Title
-      ><Dialog.Description>{confirmation?.description}</Dialog.Description
-      ></Dialog.Header
-    >
+>
+  <Dialog.Content>
+    <Dialog.Header>
+      <Dialog.Title>
+        {confirmation?.title || 'Confirm action'}
+      </Dialog.Title><Dialog.Description>
+        {confirmation?.description}
+      </Dialog.Description>
+    </Dialog.Header>
     <div class="actions">
-      <Button variant="outline" onclick={() => (confirmation = null)}
-        >Cancel</Button
-      ><Button
+      <Button variant="outline" onclick={() => (confirmation = null)}>
+        Cancel
+      </Button><Button
         disabled={busy}
         onclick={async () => {
           const action = confirmation?.action;
           confirmation = null;
           await action?.();
-        }}>Continue</Button
+        }}
       >
-    </div></Dialog.Content
-  ></Dialog.Root
->
+        Continue
+      </Button>
+    </div>
+  </Dialog.Content>
+</Dialog.Root>

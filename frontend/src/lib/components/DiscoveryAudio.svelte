@@ -55,24 +55,24 @@
     <Card.Action><Badge variant="outline">YouTube</Badge></Card.Action>
   </Card.Header>
   <Card.Content>
-    {#if notice}<Alert.Root role="status" class="mb-4"
-        ><Alert.Description>{notice}</Alert.Description></Alert.Root
-      >{/if}
+    {#if notice}<Alert.Root role="status" class="mb-4">
+        <Alert.Description>{notice}</Alert.Description>
+      </Alert.Root>{/if}
     {#if selected}<div class="review-source-summary">
         {#if !previewing}{#if selected.thumbnail}<img
               src={selected.thumbnail}
               alt="Selected YouTube video thumbnail"
-            />{:else}<Music2 size={30} />{/if}{/if}<strong
-          >{videoLabel(selected.title)}</strong
-        >
+            />{:else}<Music2 size={30} />{/if}{/if}<strong>
+          {videoLabel(selected.title)}
+        </strong>
         <p class="small muted">
           {videoLabel(selected.channelTitle)} · {duration(selected.duration)}
         </p>
       </div>
       {#if !previewing}<div class="review-actions">
-          <Button variant="outline" onclick={onpreview}
-            ><Play size={15} />Preview song</Button
-          >
+          <Button variant="outline" onclick={onpreview}>
+            <Play size={15} />Preview song
+          </Button>
         </div>{/if}
       <div bind:this={container}>
         {#if previewing}<div class="review-preview">
@@ -91,16 +91,20 @@
                     type="button"
                     variant="outline"
                     disabled={locked}
-                    onclick={() => onshift(shift.offset)}>{shift.label}</Button
+                    onclick={() => onshift(shift.offset)}
                   >
+                    {shift.label}
+                  </Button>
                 {/each}
               </div>{/if}
             <Button
               variant="ghost"
               onclick={() => {
                 previewing = false;
-              }}>Close preview</Button
+              }}
             >
+              Close preview
+            </Button>
           </div>{/if}
       </div>{:else if locked}<Skeleton
         class="aspect-video w-full"
@@ -121,12 +125,12 @@
           aria-label="Search audio sources"
           bind:value={query}
           required
-        /><Button variant="outline" type="submit" disabled={locked}
-          ><Search size={15} />Search</Button
-        >
+        /><Button variant="outline" type="submit" disabled={locked}>
+          <Search size={15} />Search
+        </Button>
       </form>
-      <ScrollArea class="review-options-scroll"
-        ><div class="review-options">
+      <ScrollArea class="review-options-scroll">
+        <div class="review-options">
           {#each videos as video (video.id)}<div class="review-source-option">
               <Button
                 variant={video.selected ? 'secondary' : 'outline'}
@@ -134,17 +138,18 @@
                 disabled={locked}
                 aria-pressed={video.selected || false}
                 onclick={() => onselect(video)}
-                ><span
-                  ><strong>{videoLabel(video.title)}</strong><span class="muted"
-                    >{videoLabel(video.channelTitle)} · {duration(
-                      video.duration,
-                    )}</span
-                  ></span
-                >{#if video.selected}<Check size={17} />{/if}</Button
               >
+                <span>
+                  <strong>{videoLabel(video.title)}</strong><span class="muted">
+                    {videoLabel(video.channelTitle)} · {duration(
+                      video.duration,
+                    )}
+                  </span>
+                </span>{#if video.selected}<Check size={17} />{/if}
+              </Button>
             </div>{/each}
-        </div></ScrollArea
-      >
+        </div>
+      </ScrollArea>
     </ReviewAccordion>
   </Card.Content>
 </Card.Root>

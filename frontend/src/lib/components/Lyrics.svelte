@@ -91,7 +91,9 @@
         variant="outline"
         size="sm"
         disabled={saving}
-        onclick={save}>{saving ? 'Saving…' : 'Save lyrics'}</Button
+        onclick={save}
       >
+        {saving ? 'Saving…' : 'Save lyrics'}
+      </Button>
     </div>{/if}
 </LyricsDisplay>

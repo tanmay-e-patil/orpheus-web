@@ -32,9 +32,9 @@
 
 <div class="login-layout">
   <section class="login-story">
-    <a class="wordmark" href="/"
-      ><AudioLines size={28} />orpheus<span class="brand-dot">.</span></a
-    >
+    <a class="wordmark" href="/">
+      <AudioLines size={28} />orpheus<span class="brand-dot">.</span>
+    </a>
     <div>
       <h1>A home for<br />every song.</h1>
       <div class="record-art">
@@ -61,15 +61,17 @@
       />{#if error}<p class="error-message" role="alert">{error}</p>{/if}<Button
         type="submit"
         disabled={busy}
-        >{busy ? 'Signing in…' : 'Sign in'}<ArrowRight size={16} /></Button
-      >{#if supported}<div class="divider">or</div>
+      >
+        {busy ? 'Signing in…' : 'Sign in'}<ArrowRight size={16} />
+      </Button>{#if supported}<div class="divider">or</div>
         <Button
           variant="outline"
           type="button"
           disabled={busy}
           onclick={() => login(undefined, true)}
-          ><Fingerprint size={18} />Sign in with a passkey</Button
-        >{/if}
+        >
+          <Fingerprint size={18} />Sign in with a passkey
+        </Button>{/if}
     </form>
   </section>
 </div>

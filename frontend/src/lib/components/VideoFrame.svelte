@@ -59,16 +59,18 @@
 </script>
 
 <div class="video-frame"><div bind:this={target}></div></div>
-{#if error}<Alert.Root variant="destructive" class="mt-3"
-    ><Alert.Description
-      >{error}
+{#if error}<Alert.Root variant="destructive" class="mt-3">
+    <Alert.Description>
+      {error}
       <a
         href={`https://www.youtube.com/watch?v=${encodeURIComponent(id)}`}
         target="_blank"
-        rel="noreferrer">Open on YouTube</a
+        rel="noreferrer"
       >
-    </Alert.Description></Alert.Root
-  >{/if}
+        Open on YouTube
+      </a>
+    </Alert.Description>
+  </Alert.Root>{/if}
 {#if lyrics || plainLyrics}<p class="small muted">Playback · {clock(time)}</p>
   <LyricsDisplay
     syncedLyrics={lyrics}

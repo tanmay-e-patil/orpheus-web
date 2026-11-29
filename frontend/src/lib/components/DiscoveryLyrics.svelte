@@ -42,14 +42,14 @@
 
 <Card.Root class="review-panel" role="region" aria-labelledby="lyrics-title">
   <Card.Header>
-    <Card.Title
-      ><h2 id="lyrics-title">
+    <Card.Title>
+      <h2 id="lyrics-title">
         Lyrics <span class="small muted">Optional</span>
-      </h2></Card.Title
-    >
-    {#if edit?.syncedLyrics}<Card.Action
-        ><Badge variant="secondary">Synced lyrics</Badge></Card.Action
-      >{/if}
+      </h2>
+    </Card.Title>
+    {#if edit?.syncedLyrics}<Card.Action>
+        <Badge variant="secondary">Synced lyrics</Badge>
+      </Card.Action>{/if}
   </Card.Header>
   <Card.Content>
     {#if lyricsBusy}<p class="small muted" role="status">Finding lyrics…</p>
@@ -61,9 +61,9 @@
             class="h-4 w-3/5"
           />
         </div>{/if}{/if}
-    {#if notice}<Alert.Root role="status" class="mb-4"
-        ><Alert.Description>{notice}</Alert.Description></Alert.Root
-      >{/if}
+    {#if notice}<Alert.Root role="status" class="mb-4">
+        <Alert.Description>{notice}</Alert.Description>
+      </Alert.Root>{/if}
     {#if edit?.lyrics || edit?.syncedLyrics}<pre
         class="review-lyrics-excerpt">{(edit.lyrics || edit.syncedLyrics)
           .split('\n')
@@ -77,8 +77,10 @@
       <Button
         variant="ghost"
         disabled={locked || lyricsBusy || !edit}
-        onclick={() => onretry()}>Retry lyrics lookup</Button
+        onclick={() => onretry()}
       >
+        Retry lyrics lookup
+      </Button>
     </div>
     <ReviewAccordion bind:open={choices} label="Change lyrics or add your own">
       <form
@@ -91,11 +93,13 @@
         <Input aria-label="Search lyrics" bind:value={query} required /><Button
           variant="outline"
           type="submit"
-          disabled={locked || lyricsBusy || !edit}>Search</Button
+          disabled={locked || lyricsBusy || !edit}
         >
+          Search
+        </Button>
       </form>
-      <ScrollArea class="review-options-scroll"
-        ><div class="review-options">
+      <ScrollArea class="review-options-scroll">
+        <div class="review-options">
           {#each result?.options || [] as option (option.id)}<Button
               variant={result?.selectedOption?.id === option.id
                 ? 'secondary'
@@ -104,45 +108,47 @@
               disabled={locked}
               aria-pressed={result?.selectedOption?.id === option.id}
               onclick={() => onselect(option)}
-              ><span
-                ><strong>{option.trackName} · {option.artistName}</strong><span
+            >
+              <span>
+                <strong>{option.trackName} · {option.artistName}</strong><span
                   class="muted"
-                  >{option.albumName} · {option.syncedLyrics
+                >
+                  {option.albumName} · {option.syncedLyrics
                     ? 'Synced lyrics'
-                    : 'Plain lyrics'}</span
-                ><small
-                  >{(option.plainLyrics || option.syncedLyrics || '')
+                    : 'Plain lyrics'}
+                </span><small>
+                  {(option.plainLyrics || option.syncedLyrics || '')
                     .split('\n')
                     .slice(0, 2)
-                    .join(' / ')}</small
-                ></span
-              >{#if result?.selectedOption?.id === option.id}<Check
+                    .join(' / ')}
+                </small>
+              </span>{#if result?.selectedOption?.id === option.id}<Check
                   size={17}
-                />{/if}</Button
-            >{/each}
-        </div></ScrollArea
-      >
-      {#if edit}<Field.Field
-          ><Field.Label for="review-plain-lyrics">Lyrics</Field.Label><Textarea
+                />{/if}
+            </Button>{/each}
+        </div>
+      </ScrollArea>
+      {#if edit}<Field.Field>
+          <Field.Label for="review-plain-lyrics">Lyrics</Field.Label><Textarea
             id="review-plain-lyrics"
             value={edit.lyrics}
             disabled={locked}
             oninput={(event) => onedit('lyrics', event.currentTarget.value)}
-          /></Field.Field
-        ><Field.Field
-          ><Field.Label for="review-synced-lyrics"
-            >Synced lyrics (LRC)</Field.Label
-          ><Textarea
+          />
+        </Field.Field><Field.Field>
+          <Field.Label for="review-synced-lyrics">
+            Synced lyrics (LRC)
+          </Field.Label><Textarea
             id="review-synced-lyrics"
             value={edit.syncedLyrics}
             disabled={locked}
             oninput={(event) =>
               onedit('syncedLyrics', event.currentTarget.value)}
-          /></Field.Field
-        >
-        <Button variant="ghost" disabled={locked} onclick={() => onselect()}
-          >Remove lyrics</Button
-        >{/if}
+          />
+        </Field.Field>
+        <Button variant="ghost" disabled={locked} onclick={() => onselect()}>
+          Remove lyrics
+        </Button>{/if}
     </ReviewAccordion>
   </Card.Content>
 </Card.Root>

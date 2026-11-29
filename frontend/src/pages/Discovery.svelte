@@ -433,8 +433,10 @@
             onclick={() => {
               undo?.restore();
               undo = null;
-            }}>Undo</Button
+            }}
           >
+            Undo
+          </Button>
         </div>{/if}
       {#if activeSession}<section class="draft-section">
           <p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p>
@@ -449,13 +451,16 @@
               </p>
             </div>
             <div class="actions">
-              <Button variant="ghost" onclick={discard}>Discard session</Button
-              ><Button
+              <Button variant="ghost" onclick={discard}>
+                Discard session
+              </Button><Button
                 variant="outline"
                 href={stageRoutes[
                   activeSession.currentStage as keyof typeof stageRoutes
-                ] || '/discover/youtube'}>Resume<ArrowRight size={15} /></Button
+                ] || '/discover/youtube'}
               >
+                Resume<ArrowRight size={15} />
+              </Button>
             </div>
           </div>
         </section>{/if}
@@ -476,8 +481,9 @@
                 size="icon"
                 aria-label={`Delete draft ${draft.searchQuery}`}
                 onclick={() => deleteDraft(name, draft)}
-                ><Trash2 size={16} /></Button
-              ><Button
+              >
+                <Trash2 size={16} />
+              </Button><Button
                 variant="outline"
                 onclick={() => {
                   preserveCurrent();
@@ -487,15 +493,17 @@
                       draft.currentStage as keyof typeof stageRoutes
                     ] || '/discover/youtube',
                   );
-                }}>Resume</Button
+                }}
               >
+                Resume
+              </Button>
             </div>{/each}
         </section>{/if}
     {:else}
       <div class="workflow-top">
-        <a href="/discover" class="back-link"
-          ><ArrowLeft size={15} />Add songs</a
-        ><span class="small muted">Draft saved automatically</span>
+        <a href="/discover" class="back-link">
+          <ArrowLeft size={15} />Add songs
+        </a><span class="small muted">Draft saved automatically</span>
       </div>
       <ol
         class="workflow-steps"
@@ -510,11 +518,12 @@
               onclick={() => advance(step.key)}
               disabled={index >= stepIndex || locked}
               aria-current={index === stepIndex ? 'step' : undefined}
-              ><span
-                >{#if index < stepIndex}<Check size={13} />{:else}{index +
-                    1}{/if}</span
-              ><strong>{step.label}</strong></button
             >
+              <span>
+                {#if index < stepIndex}<Check size={13} />{:else}{index +
+                    1}{/if}
+              </span><strong>{step.label}</strong>
+            </button>
           </li>{/each}
       </ol>
       <header class="page-heading compact">
@@ -535,12 +544,14 @@
           {#if stage !== 'review'}<Button
               variant="outline"
               disabled={busy}
-              onclick={() => retryAction?.()}>Try again</Button
-            >{/if}
-          {#if lyricsFailed && matches.length && !locked}
-            <Button variant="outline" onclick={() => advance('review')}
-              >Continue without lyrics</Button
+              onclick={() => retryAction?.()}
             >
+              Try again
+            </Button>{/if}
+          {#if lyricsFailed && matches.length && !locked}
+            <Button variant="outline" onclick={() => advance('review')}>
+              Continue without lyrics
+            </Button>
           {/if}
         </div>{/if}
       {#if stage === 'youtube'}
@@ -549,9 +560,9 @@
             aria-label="Search audio sources"
             bind:value={query}
             required
-          /><Button type="submit" disabled={busy}
-            ><Search size={16} />{busy ? 'Searching…' : 'Search'}</Button
-          >
+          /><Button type="submit" disabled={busy}>
+            <Search size={16} />{busy ? 'Searching…' : 'Search'}
+          </Button>
         </form>
         {#if !busy && !draft.selectedVideos.length}<div class="empty">
             <Search size={32} />
@@ -586,42 +597,48 @@
                   onclick={() => {
                     preview = video;
                     previewLyrics = '';
-                  }}><Play size={19} fill="currentColor" /></button
-                ><span>{duration(video.duration)}</span>
+                  }}
+                >
+                  <Play size={19} fill="currentColor" />
+                </button><span>{duration(video.duration)}</span>
               </div>
               <button
                 class="video-select"
                 disabled={busy}
                 aria-pressed={!!video.selected}
                 onclick={() => selectVideo(video.id)}
-                ><strong>{video.title}</strong><span class="muted"
-                  >{video.channelTitle}</span
-                ><span class="selection-caption"
-                  >{#if video.selected}<Check size={15} />Selected audio source{:else}<Plus
-                      size={15}
-                    />Use this audio source{/if}</span
-                ></button
               >
+                <strong>{video.title}</strong><span class="muted">
+                  {video.channelTitle}
+                </span><span class="selection-caption">
+                  {#if video.selected}<Check size={15} />Selected audio source{:else}<Plus
+                      size={15}
+                    />Use this audio source{/if}
+                </span>
+              </button>
             </article>{/each}
         </div>
         <div class="workflow-footer">
-          <Button variant="ghost" href="/discover"
-            ><ArrowLeft size={16} />Back</Button
-          ><Button disabled={!selected || busy} onclick={continueSource}
-            >{automaticMatching
-              ? 'Continue to review'
-              : 'Choose song info'}<ArrowRight size={16} /></Button
+          <Button variant="ghost" href="/discover">
+            <ArrowLeft size={16} />Back
+          </Button><Button
+            disabled={!selected || busy}
+            onclick={continueSource}
           >
+            {automaticMatching
+              ? 'Continue to review'
+              : 'Choose song info'}<ArrowRight size={16} />
+          </Button>
         </div>
       {:else if stage === 'spotify'}
         {#if selected}<div class="source-summary">
             <Artwork src={selected.thumbnail} />
             <div>
-              <span class="eyebrow">SELECTED AUDIO SOURCE</span><strong
-                >{selected.title}</strong
-              ><span class="muted"
-                >{selected.channelTitle} · {duration(selected.duration)}</span
-              >
+              <span class="eyebrow">SELECTED AUDIO SOURCE</span><strong>
+                {selected.title}
+              </strong><span class="muted">
+                {selected.channelTitle} · {duration(selected.duration)}
+              </span>
             </div>
           </div>{/if}
         <form
@@ -635,9 +652,9 @@
             aria-label="Search song information"
             bind:value={customQuery}
             required
-          /><Button variant="outline" type="submit" disabled={busy}
-            >Search song info</Button
-          >
+          /><Button variant="outline" type="submit" disabled={busy}>
+            Search song info
+          </Button>
         </form>
         {#each draft.trackMatches as match, index}<div class="choice-list">
             {#each match.trackMatches as track (track.id)}<button
@@ -646,27 +663,30 @@
                 class:selected={match.selectedMatch?.id === track.id}
                 onclick={() => selectTrack(index, track)}
                 aria-pressed={match.selectedMatch?.id === track.id}
-                ><Artwork src={track.albumImageUrl} /><span
-                  ><strong>{track.name}</strong><span class="muted"
-                    >{track.artist} · {track.album}</span
-                  ><small
-                    >{[
+              >
+                <Artwork src={track.albumImageUrl} /><span>
+                  <strong>{track.name}</strong><span class="muted">
+                    {track.artist} · {track.album}
+                  </span><small>
+                    {[
                       track.durationMs && track.durationMs > 0
                         ? `Duration: ${clock(track.durationMs / 1000)}`
                         : 'Duration unavailable',
                       track.releaseDate,
                     ]
                       .filter(Boolean)
-                      .join(' · ')}</small
-                  >{#if track.matchEvidence}<small
-                      >{track.matchEvidence.reasons.join(' · ')}</small
-                    >{/if}</span
-                ><span class="choice-radio"
-                  >{#if match.selectedMatch?.id === track.id}<Check
+                      .join(' · ')}
+                  </small>{#if track.matchEvidence}<small>
+                      {track.matchEvidence.reasons.join(' · ')}
+                    </small>{/if}
+                </span><span class="choice-radio">
+                  {#if match.selectedMatch?.id === track.id}<Check
                       size={14}
-                    />{/if}</span
-                ></button
-              >{/each}{#if !match.trackMatches.length}<p class="quiet-empty">
+                    />{/if}
+                </span>
+              </button>{/each}{#if !match.trackMatches.length}<p
+                class="quiet-empty"
+              >
                 No matching song information. Try a different search.
               </p>{/if}
           </div>{/each}
@@ -675,12 +695,16 @@
             variant="ghost"
             disabled={busy}
             onclick={() => advance('youtube')}
-            ><ArrowLeft size={16} />Back</Button
-          ><Button disabled={!matches.length || busy} onclick={continueSongInfo}
-            >{automaticMatching ? 'Continue' : 'Find lyrics'}<ArrowRight
-              size={16}
-            /></Button
           >
+            <ArrowLeft size={16} />Back
+          </Button><Button
+            disabled={!matches.length || busy}
+            onclick={continueSongInfo}
+          >
+            {automaticMatching ? 'Continue' : 'Find lyrics'}<ArrowRight
+              size={16}
+            />
+          </Button>
         </div>
       {:else if stage === 'lyrics'}
         {#each matches as match, index}{@const result =
@@ -700,9 +724,9 @@
                 aria-label="Custom lyrics search"
                 bind:value={customQuery}
                 required
-              /><Button variant="outline" type="submit" disabled={busy}
-                >Search lyrics</Button
-              >
+              /><Button variant="outline" type="submit" disabled={busy}>
+                Search lyrics
+              </Button>
             </form>
             {#if result}<div class="choice-list">
                 {#each result.options as option}<article
@@ -714,20 +738,21 @@
                       disabled={busy}
                       onclick={() => chooseLyrics(result, option)}
                       aria-pressed={result.selectedOption?.id === option.id}
-                      ><span
-                        ><strong
-                          >{option.trackName} · {option.artistName}</strong
-                        ><span class="muted"
-                          >{option.albumName} · {option.syncedLyrics
-                            ? 'Synced lyrics'
-                            : 'Lyrics'}</span
-                        ></span
-                      ><span class="choice-radio"
-                        >{#if result.selectedOption?.id === option.id}<Check
-                            size={14}
-                          />{/if}</span
-                      ></button
                     >
+                      <span>
+                        <strong>
+                          {option.trackName} · {option.artistName}
+                        </strong><span class="muted">
+                          {option.albumName} · {option.syncedLyrics
+                            ? 'Synced lyrics'
+                            : 'Lyrics'}
+                        </span>
+                      </span><span class="choice-radio">
+                        {#if result.selectedOption?.id === option.id}<Check
+                            size={14}
+                          />{/if}
+                      </span>
+                    </button>
                     <pre>{(option.plainLyrics || option.syncedLyrics || '')
                         .split('\n')
                         .slice(0, 4)
@@ -738,8 +763,10 @@
                         onclick={() => {
                           preview = match.youtubeVideo;
                           previewLyrics = option.syncedLyrics || '';
-                        }}><Play size={14} />Test lyrics timing</Button
-                      >{/if}
+                        }}
+                      >
+                        <Play size={14} />Test lyrics timing
+                      </Button>{/if}
                   </article>{/each}{#if !result.options.length}<p
                     class="quiet-empty"
                   >
@@ -753,50 +780,59 @@
                   chooseLyrics(result);
                   if (matches.length === 1) advance('review');
                 }}
-                >{matches.length === 1
+              >
+                {matches.length === 1
                   ? 'Continue without lyrics'
-                  : 'Skip lyrics for this song'}</Button
-              >{/if}
+                  : 'Skip lyrics for this song'}
+              </Button>{/if}
           </section>{/each}
         <div class="workflow-footer">
           <Button
             variant="ghost"
             disabled={busy}
             onclick={() => advance('spotify')}
-            ><ArrowLeft size={16} />Back</Button
-          ><Button
+          >
+            <ArrowLeft size={16} />Back
+          </Button><Button
             disabled={busy || !matches.length}
             onclick={() => advance('review')}
-            >Review song<ArrowRight size={16} /></Button
           >
+            Review song<ArrowRight size={16} />
+          </Button>
         </div>
       {:else if stage === 'review'}
         {#if matches.length}<div class="source-summary">
             <div>
-              <span class="eyebrow">AUDIO SOURCE</span><strong
-                >{matches[0].youtubeVideo.title}</strong
-              >
-              <span class="muted"
-                >{duration(matches[0].youtubeVideo.duration)}</span
-              >
+              <span class="eyebrow">AUDIO SOURCE</span><strong>
+                {matches[0].youtubeVideo.title}
+              </strong>
+              <span class="muted">
+                {duration(matches[0].youtubeVideo.duration)}
+              </span>
             </div>
           </div>{/if}
         <div class="inline-search">
           <Button
             variant="outline"
             disabled={locked}
-            onclick={() => advance('youtube')}>Change audio source</Button
+            onclick={() => advance('youtube')}
           >
+            Change audio source
+          </Button>
           <Button
             variant="outline"
             disabled={locked}
-            onclick={() => advance('spotify')}>Change song info</Button
+            onclick={() => advance('spotify')}
           >
+            Change song info
+          </Button>
           <Button
             variant="outline"
             disabled={locked}
-            onclick={() => advance('lyrics')}>Change lyrics</Button
+            onclick={() => advance('lyrics')}
           >
+            Change lyrics
+          </Button>
         </div>
         <form onsubmit={save} class="review-form">
           {#each draft.editedTracks as edit, index}{@const saved =
@@ -813,13 +849,13 @@
                   <h2>{edit.trackName || 'Untitled song'}</h2>
                   <p class="muted">{edit.artistName}</p>
                 </div>
-                {#if saved}<span class="success-label"
-                    ><Check size={15} />Saved</span
-                  >{/if}
+                {#if saved}<span class="success-label">
+                    <Check size={15} />Saved
+                  </span>{/if}
               </div>
               <div class="form-grid">
-                {#each editFields as field}<label
-                    >{field.label}<Input
+                {#each editFields as field}<label>
+                    {field.label}<Input
                       bind:value={edit[field.key]}
                       required={field.required}
                       pattern={field.key === 'releaseDate'
@@ -829,21 +865,21 @@
                         ? 'YYYY-MM-DD'
                         : ''}
                       oninput={() => queueMicrotask(persist)}
-                    /></label
-                  >{/each}
+                    />
+                  </label>{/each}
               </div>
               <details class="advanced-lyrics">
-                <summary>Lyrics & synced lyrics</summary><label
-                  >Lyrics<Textarea
+                <summary>Lyrics & synced lyrics</summary><label>
+                  Lyrics<Textarea
                     bind:value={edit.lyrics}
                     oninput={() => queueMicrotask(persist)}
-                  /></label
-                ><label
-                  >Synced lyrics<Textarea
+                  />
+                </label><label>
+                  Synced lyrics<Textarea
                     bind:value={edit.syncedLyrics}
                     oninput={() => queueMicrotask(persist)}
-                  /></label
-                >
+                  />
+                </label>
               </details>
             </fieldset>{/each}
           <div class="save-results" aria-live="polite">
@@ -865,16 +901,20 @@
               variant="ghost"
               disabled={locked}
               onclick={() => advance(automaticMatching ? 'youtube' : 'lyrics')}
-              ><ArrowLeft size={16} />Back</Button
-            >{#if allSaved}<Button href="/home?sort=recentlyAdded"
-                >Go to your library<ArrowRight size={16} /></Button
-              >{:else}<Button type="submit" disabled={busy || !matches.length}
-                >{busy
+            >
+              <ArrowLeft size={16} />Back
+            </Button>{#if allSaved}<Button href="/home?sort=recentlyAdded">
+                Go to your library<ArrowRight size={16} />
+              </Button>{:else}<Button
+                type="submit"
+                disabled={busy || !matches.length}
+              >
+                {busy
                   ? 'Saving…'
                   : saveResults.length
                     ? 'Retry unsaved songs'
-                    : 'Save to library'}<Check size={16} /></Button
-              >{/if}
+                    : 'Save to library'}<Check size={16} />
+              </Button>{/if}
           </div>
         </form>
       {/if}

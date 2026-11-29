@@ -133,27 +133,32 @@
     <div class="expanded-seek">
       {@render seekBar('Seek in Now Playing')}
       <div>
-        <span>{clock(player.currentTime)}</span><span
-          >{clock(player.duration)}</span
-        >
+        <span>{clock(player.currentTime)}</span><span>
+          {clock(player.duration)}
+        </span>
       </div>
     </div>
     <div class="now-playing-actions">
       <div class="transport expanded">
-        <button class="icon-control" aria-label="Previous song" onclick={prev}
-          ><SkipBack size={24} fill="currentColor" /></button
-        ><button
+        <button class="icon-control" aria-label="Previous song" onclick={prev}>
+          <SkipBack size={24} fill="currentColor" />
+        </button><button
           class="play-control"
           aria-label={playing ? 'Pause song' : 'Play song'}
           disabled={!canPlay}
           onclick={toggle}
-          >{#if playing}<Pause size={23} fill="currentColor" />{:else}<Play
+        >
+          {#if playing}<Pause size={23} fill="currentColor" />{:else}<Play
               size={23}
               fill="currentColor"
-            />{/if}</button
-        ><button class="icon-control" aria-label="Next song" onclick={next}
-          ><SkipForward size={24} fill="currentColor" /></button
+            />{/if}
+        </button><button
+          class="icon-control"
+          aria-label="Next song"
+          onclick={next}
         >
+          <SkipForward size={24} fill="currentColor" />
+        </button>
       </div>
       <div class="now-playing-utilities">
         <button
@@ -162,16 +167,18 @@
           aria-pressed={panel === 'lyrics'}
           aria-controls="player-lyrics"
           onclick={() => (panel = panel === 'lyrics' ? null : 'lyrics')}
-          ><ScrollText size={20} /></button
         >
+          <ScrollText size={20} />
+        </button>
         <button
           class="icon-control now-playing-queue-toggle"
           aria-label="Show queue"
           aria-pressed={panel === 'queue'}
           aria-controls="player-queue"
           onclick={() => (panel = panel === 'queue' ? null : 'queue')}
-          ><ListMusic size={20} /></button
         >
+          <ListMusic size={20} />
+        </button>
       </div>
     </div>
     {#if layout.dockedPlayer}
@@ -207,26 +214,36 @@
         class="mini-song"
         onclick={() => expand()}
         aria-label={`Open Now Playing: ${song.name}`}
-        ><Artwork src={song.albumArt} /><span
-          ><strong>{song.name}</strong><small>{song.artistName}</small></span
-        ></button
       >
+        <Artwork src={song.albumArt} /><span>
+          <strong>{song.name}</strong><small>{song.artistName}</small>
+        </span>
+      </button>
       <div class="desktop-playback">
         <div class="transport">
-          <button class="icon-control" aria-label="Previous song" onclick={prev}
-            ><SkipBack size={17} fill="currentColor" /></button
-          ><button
+          <button
+            class="icon-control"
+            aria-label="Previous song"
+            onclick={prev}
+          >
+            <SkipBack size={17} fill="currentColor" />
+          </button><button
             class="play-control"
             aria-label={playing ? 'Pause' : 'Play'}
             disabled={!canPlay}
             onclick={toggle}
-            >{#if playing}<Pause size={17} fill="currentColor" />{:else}<Play
+          >
+            {#if playing}<Pause size={17} fill="currentColor" />{:else}<Play
                 size={17}
                 fill="currentColor"
-              />{/if}</button
-          ><button class="icon-control" aria-label="Next song" onclick={next}
-            ><SkipForward size={17} fill="currentColor" /></button
+              />{/if}
+          </button><button
+            class="icon-control"
+            aria-label="Next song"
+            onclick={next}
           >
+            <SkipForward size={17} fill="currentColor" />
+          </button>
         </div>
         <div class="seek-row">
           <span>{clock(player.currentTime)}</span>{@render seekBar(
@@ -238,12 +255,16 @@
         <button
           class="icon-control"
           aria-label="Show lyrics"
-          onclick={() => expand('lyrics')}><ScrollText size={18} /></button
-        ><button
+          onclick={() => expand('lyrics')}
+        >
+          <ScrollText size={18} />
+        </button><button
           class="icon-control"
           aria-label="Show queue"
-          onclick={() => expand('queue')}><ListMusic size={19} /></button
-        ><Volume2 size={16} /><input
+          onclick={() => expand('queue')}
+        >
+          <ListMusic size={19} />
+        </button><Volume2 size={16} /><input
           type="range"
           min="0"
           max="100"
@@ -259,13 +280,18 @@
           aria-label={playing ? 'Pause' : 'Play'}
           disabled={!canPlay}
           onclick={toggle}
-          >{#if playing}<Pause size={22} fill="currentColor" />{:else}<Play
+        >
+          {#if playing}<Pause size={22} fill="currentColor" />{:else}<Play
               size={22}
               fill="currentColor"
-            />{/if}</button
-        ><button class="icon-control" aria-label="Next song" onclick={next}
-          ><SkipForward size={19} /></button
+            />{/if}
+        </button><button
+          class="icon-control"
+          aria-label="Next song"
+          onclick={next}
         >
+          <SkipForward size={19} />
+        </button>
       </div>
       {@render seekBar('Seek playback in mini-player', true)}
     </footer>
@@ -279,7 +305,8 @@
     <Tabs.Root
       bind:value={tab}
       class={`now-playing-body${compactArtwork ? '' : ' artwork-view'}`}
-      ><div class="now-playing-header" data-player-drag-region>
+    >
+      <div class="now-playing-header" data-player-drag-region>
         <button
           class="icon-control now-playing-close"
           aria-label={layout.dockedPlayer
@@ -290,14 +317,15 @@
             if (layout.dockedPlayer) ui.playerPaneCollapsed = true;
             ui.nowPlaying = false;
           }}
-          >{#if layout.dockedPlayer}<PanelRightClose
-              size={20}
-            />{:else}<ChevronDown size={24} />{/if}</button
         >
-        <Tabs.List class="now-playing-tabs" aria-label="Now Playing sections"
-          ><Tabs.Trigger value="song" onclick={() => (panel = null)}
-            >Song</Tabs.Trigger
-          ><Tabs.Trigger
+          {#if layout.dockedPlayer}<PanelRightClose
+              size={20}
+            />{:else}<ChevronDown size={24} />{/if}
+        </button>
+        <Tabs.List class="now-playing-tabs" aria-label="Now Playing sections">
+          <Tabs.Trigger value="song" onclick={() => (panel = null)}>
+            Song
+          </Tabs.Trigger><Tabs.Trigger
             value="video"
             onclick={() => {
               panel = null;
@@ -305,9 +333,11 @@
               tab = 'video';
               videoComponent?.activate(true);
             }}
-            disabled={!song.youtubeVideoId}>Video</Tabs.Trigger
-          ></Tabs.List
-        >
+            disabled={!song.youtubeVideoId}
+          >
+            Video
+          </Tabs.Trigger>
+        </Tabs.List>
       </div>
       <div class="now-playing-stage">
         <div class="now-playing-media-panels" class:auxiliary-open={!!panel}>
@@ -361,14 +391,15 @@
             {#each player.queue as queued, index}<button
                 class:current={index === player.currentIndex}
                 onclick={() => setQueue(player.queue, index)}
-                ><Artwork src={queued.albumArt} size="small" /><span
-                  ><strong>{queued.name}</strong><small
-                    >{queued.artistName}</small
-                  ></span
-                >{#if index === player.currentIndex}<Music2
+              >
+                <Artwork src={queued.albumArt} size="small" /><span>
+                  <strong>{queued.name}</strong><small>
+                    {queued.artistName}
+                  </small>
+                </span>{#if index === player.currentIndex}<Music2
                     size={16}
-                  />{/if}</button
-              >{/each}
+                  />{/if}
+              </button>{/each}
           </div>
         </section>
       </div>
