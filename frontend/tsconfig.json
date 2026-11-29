@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "ignoreDeprecations": "6.0",
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -14,8 +13,7 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "baseUrl": ".",
-    "paths": { "$lib/*": ["src/lib/*"] },
+    "paths": { "$lib/*": ["./src/lib/*"] },
     "types": ["vite/client", "node"]
   },
   "include": [
