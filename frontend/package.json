@@ -8,10 +8,12 @@
     "preinstall": "node -e \"if(!/^bun\\//.test(process.env.npm_config_user_agent||'')){console.error('Use bun: bun install');process.exit(1)}\"",
     "dev": "vite",
     "build": "vite build",
+    "bundle:check": "node scripts/check-bundle.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "format": "prettier --write src tests *.ts *.js *.json index.html",
-    "format:check": "prettier --check src tests *.ts *.js *.json index.html"
+    "test:e2e": "playwright test",
+    "format": "prettier --write src tests e2e scripts *.ts *.js *.json index.html",
+    "format:check": "prettier --check src tests e2e scripts *.ts *.js *.json index.html"
   },
   "dependencies": {
     "@lucide/svelte": "^1.70.0",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@internationalized/date": "^3.12.4",
+    "@playwright/test": "^1.65.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",

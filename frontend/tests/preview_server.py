@@ -51,6 +51,7 @@ class Preview(SimpleHTTPRequestHandler):
             i = int(path.split('preview-')[1].split('.')[0]); name,artist,album,color = names[i]
             svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="{color}"/><circle cx="300" cy="110" r="130" fill="#ffffff" opacity=".12"/><circle cx="130" cy="300" r="160" fill="#101014" opacity=".22"/><path d="M0 250 Q120 100 400 260" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1"/><text x="35" y="58" font-family="sans-serif" font-size="13" letter-spacing="3" fill="#fff" opacity=".75">{escape(artist.upper())}</text><text x="35" y="345" font-family="serif" font-size="30" fill="#fff">{escape(album)}</text></svg>'
             return self.respond(svg.encode(), 'image/svg+xml')
+        if path == '/healthz': return self.respond(dict(status='ok'))
         if path == '/api/auth/session': return self.respond(dict(authenticated=Preview.authenticated, user=dict(id='preview-user', username='Music lover', email='listener@example.com')))
         if path == '/api/songs': return self.respond(dict(songs=songs, hasMore=False, nextCursor=None))
         if path.endswith('/audio'):
@@ -81,8 +82,10 @@ class Preview(SimpleHTTPRequestHandler):
         data=self.body(); song=self.song(); song.update({key:value for key,value in data.items() if key != 'releaseDate' or value}); return self.respond(self.detail())
     def do_POST(self):
         data = self.body(); path = urlparse(self.path).path
+        if path == '/api/auth/register': Preview.authenticated=True; return self.respond(dict(user=dict(id='preview-user', username=data.get('username', 'Music lover'), email=data.get('email', 'listener@example.com'))))
         if path == '/api/auth/login': Preview.authenticated=True; return self.respond({})
         if path == '/api/auth/logout': Preview.authenticated=False; return self.respond({})
+        if path == '/api/metrics/playback-start': return self.respond(dict(ok=True))
         if path == '/api/discover/youtube': return self.respond(videos)
         if path.startswith('/api/discover/deezer/'):
             result=dict(youtubeVideo=videos[0], trackMatches=tracks, confidence='high')

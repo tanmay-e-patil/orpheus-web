@@ -90,13 +90,21 @@ bun run --cwd frontend dev
 
 Open the Vite URL, usually `http://localhost:5173`. Vite proxies `/api` to Go so session cookies stay on one origin. To test passkeys, set `AUTH_RP_ORIGIN` to the Vite origin. If Go runs somewhere else, set `API_PROXY_TARGET`.
 
-To see the UI without a database, build the frontend and run the synthetic preview server:
+To boot a full local preview with PostgreSQL, a seeded dev account, and sample songs in one command:
 
 ```sh
-python3 frontend/tests/preview_server.py
+make preview
 ```
 
-It serves the app at `http://127.0.0.1:8082` with fake songs, silent audio, and canned discovery results.
+Pass `DEV_HMR=1 make preview` to also start Vite HMR on `http://localhost:5173`.
+
+To see the UI without Docker or a database, run the synthetic preview server:
+
+```sh
+make preview-ui
+```
+
+It builds the frontend and serves the app at `http://127.0.0.1:8082` with fake songs, silent audio, and canned discovery results.
 
 ## Configuration
 
@@ -115,6 +123,7 @@ It serves the app at `http://127.0.0.1:8082` with fake songs, silent audio, and 
 | `HTTP_TIMEOUT_SECONDS` | `15` | Timeout for YouTube, Deezer, and LRCLib calls. |
 | `AUTH_REGISTRATION_ENABLED` | `false` | Registration closes after the first account, because every account can edit and delete songs. Set to `true` to allow more accounts. |
 | `LIBRARY_CACHE_ENABLED` | `true` | Set to `false` to serve `GET /api/songs` from SQL every time. |
+| `PPROF_ENABLED` | `false` | Mounts `/debug/pprof/` when `true` and `APP_ENV!=production`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Empty | Turns on trace export. See [observability](deploy/observability.md). |
 | `OTEL_TRACES_SAMPLER_ARG` | `1.0` | Trace sampling ratio from 0 to 1. |
 
@@ -123,23 +132,26 @@ It serves the app at `http://127.0.0.1:8082` with fake songs, silent audio, and 
 ## Test
 
 ```sh
-go test ./...
-bun run --cwd frontend check
-bun run --cwd frontend test
+make test              # Prettier check, svelte-check, Vitest, Go unit tests (-race)
+make test-integration  # Go integration tests (./internal/...) against Postgres & RabbitMQ
+make test-e2e          # Playwright browser smoke tests
+make bench             # Go benchmarks
+make perf              # Local HTTP latency & library-cache SLO check
+make verify            # Full pre-commit gate
 ```
 
 Use `bun run test`, not `bun test`. `bun test` starts Bun's own runner and skips the Vitest setup.
 
-Integration tests run against real PostgreSQL and RabbitMQ in Docker:
+Integration tests run against real PostgreSQL and RabbitMQ in Docker (or reuse `compose.dev.yaml` via `ORPHEUS_TEST_POSTGRES_URL`):
 
 ```sh
-go test -race -tags=integration ./internal/store ./internal/services -count=1
+make test-integration
 ```
 
 The full suite also builds the real consumer. Check out `orpheus-consumer` next to this repository, or set `ORPHEUS_CONSUMER_DIR`:
 
 ```sh
-go test -race -tags=integration ./... -count=1
+make test-consumer-e2e
 ```
 
 Without Docker, the database tests can use a local PostgreSQL server that allows `CREATE DATABASE`. Each test creates and drops its own database:

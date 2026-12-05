@@ -25,6 +25,7 @@ type Config struct {
 	RabbitMQURL             string
 	OutboxDispatchEnabled   bool
 	LibraryCacheEnabled     bool
+	PprofEnabled            bool
 	MusicLibraryPath        string
 	Domain                  string
 	Port                    string
@@ -76,6 +77,13 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("invalid LIBRARY_CACHE_ENABLED: %w", err)
 		}
 		cfg.LibraryCacheEnabled = enabled
+	}
+	if raw, exists := os.LookupEnv("PPROF_ENABLED"); exists {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			return Config{}, fmt.Errorf("invalid PPROF_ENABLED: %w", err)
+		}
+		cfg.PprofEnabled = enabled && cfg.AppEnv != "production"
 	}
 	cfg.CookieSecure = cfg.AppEnv == "production"
 

@@ -32,3 +32,9 @@ build/
 
 # Vite production assets (built from frontend/)
 /web/
+
+# Local dev preview data, compiled root binary, and Playwright output
+/.local/
+/orpheus
+frontend/playwright-report/
+frontend/test-results/

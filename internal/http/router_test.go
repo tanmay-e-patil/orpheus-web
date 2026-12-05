@@ -33,3 +33,26 @@ func TestDeleteSongRequiresAuthentication(t *testing.T) {
 		t.Fatalf("status = %d, want 401", response.Code)
 	}
 }
+
+func TestPprofRoutesGatedByConfig(t *testing.T) {
+	disabled := &Server{Config: config.Config{AppEnv: "development", PprofEnabled: false}}
+	rec := httptest.NewRecorder()
+	disabled.Routes().ServeHTTP(rec, httptest.NewRequest("GET", "/debug/pprof/", nil))
+	if rec.Code != 404 {
+		t.Fatalf("disabled pprof status = %d, want 404", rec.Code)
+	}
+
+	prod := &Server{Config: config.Config{AppEnv: "production", PprofEnabled: true}}
+	rec = httptest.NewRecorder()
+	prod.Routes().ServeHTTP(rec, httptest.NewRequest("GET", "/debug/pprof/", nil))
+	if rec.Code != 404 {
+		t.Fatalf("production pprof status = %d, want 404", rec.Code)
+	}
+
+	enabled := &Server{Config: config.Config{AppEnv: "development", PprofEnabled: true}}
+	rec = httptest.NewRecorder()
+	enabled.Routes().ServeHTTP(rec, httptest.NewRequest("GET", "/debug/pprof/", nil))
+	if rec.Code != 200 {
+		t.Fatalf("enabled pprof status = %d, want 200", rec.Code)
+	}
+}

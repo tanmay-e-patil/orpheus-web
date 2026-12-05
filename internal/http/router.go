@@ -2,6 +2,7 @@ package apphttp
 
 import (
 	"net/http"
+	"net/http/pprof"
 	"path/filepath"
 	"strings"
 	"time"
@@ -49,6 +50,13 @@ func (s *Server) Routes() http.Handler {
 
 	mux.Handle("GET /healthz", method(http.MethodGet, handlers.Health))
 	mux.Handle("GET /metrics", promhttp.Handler())
+	if s.Config.PprofEnabled && s.Config.AppEnv != "production" {
+		mux.HandleFunc("GET /debug/pprof/", pprof.Index)
+		mux.HandleFunc("GET /debug/pprof/cmdline", pprof.Cmdline)
+		mux.HandleFunc("GET /debug/pprof/profile", pprof.Profile)
+		mux.HandleFunc("GET /debug/pprof/symbol", pprof.Symbol)
+		mux.HandleFunc("GET /debug/pprof/trace", pprof.Trace)
+	}
 
 	mux.Handle("POST /api/auth/register", method(http.MethodPost, handlers.Register(s.Auth)))
 	mux.Handle("POST /api/auth/login", method(http.MethodPost, handlers.Login(s.Auth, handlers.NewLoginThrottle(time.Now))))

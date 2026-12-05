@@ -27,14 +27,17 @@ jobs:
         run: go mod download
       - name: Test
         run: go test ./...
-      - name: Test outbox with PostgreSQL and RabbitMQ
-        run: go test -race -tags=integration ./internal/store ./internal/services -count=1
+      - name: Test integration suites with PostgreSQL and RabbitMQ
+        run: go test -race -tags=integration ./internal/... -count=1
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: frontend/package.json
       - name: Install frontend dependencies
         working-directory: frontend
         run: bun install --frozen-lockfile
+      - name: Check frontend formatting
+        working-directory: frontend
+        run: bun run format:check
       - name: Check Svelte and TypeScript
         working-directory: frontend
         run: bun run check
