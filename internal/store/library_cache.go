@@ -47,6 +47,7 @@ type songsSnapshot struct {
 	byRecent   []int               // indexes into byArtist, ORDER BY created_at DESC, id
 	artistRank map[string]int
 	recentRank map[string]int
+	audioByID  map[string]types.AudioSong
 }
 
 type playsSnapshot struct {
@@ -176,6 +177,7 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 	rows, err := c.db.Pool.Query(ctx, `
 		select id, name, artist_name, album_name, album_art, duration, yt_video_id,
 		       lyrics, synced_lyrics, is_lyrics_available, is_available, created_at,
+		       updated_at, coalesce(audio_file_path, ''),
 		       row_number() over (order by created_at desc, id asc) - 1
 		from songs
 		where deleted_at is null
@@ -185,15 +187,21 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	snap := &songsSnapshot{artistRank: map[string]int{}, recentRank: map[string]int{}}
+	snap := &songsSnapshot{
+		artistRank: map[string]int{},
+		recentRank: map[string]int{},
+		audioByID:  map[string]types.AudioSong{},
+	}
 	var recentPositions []int64
 	for rows.Next() {
 		var song types.LibrarySong
 		var lyrics, syncedLyrics sql.NullString
 		var isLyrics sql.NullBool
+		var updatedAt time.Time
+		var audioFilePath string
 		var recent int64
 		if err := rows.Scan(&song.TrackID, &song.Name, &song.ArtistName, &song.AlbumName, &song.AlbumArt, &song.Duration, &song.YoutubeVideoID,
-			&lyrics, &syncedLyrics, &isLyrics, &song.IsAvailable, &song.CreatedAt, &recent); err != nil {
+			&lyrics, &syncedLyrics, &isLyrics, &song.IsAvailable, &song.CreatedAt, &updatedAt, &audioFilePath, &recent); err != nil {
 			return nil, err
 		}
 		song.Lyrics = lyrics.String
@@ -207,6 +215,15 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 		}
 		snap.artistRank[song.TrackID] = len(snap.byArtist)
 		snap.byArtist = append(snap.byArtist, song)
+		snap.audioByID[song.TrackID] = types.AudioSong{
+			AudioFilePath: audioFilePath,
+			TrackID:       song.TrackID,
+			Name:          song.Name,
+			ArtistName:    song.ArtistName,
+			AlbumName:     song.AlbumName,
+			IsAvailable:   song.IsAvailable,
+			UpdatedAt:     updatedAt,
+		}
 		recentPositions = append(recentPositions, recent)
 	}
 	if err := rows.Err(); err != nil {
@@ -221,6 +238,18 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 		snap.recentRank[snap.byArtist[i].TrackID] = int(position)
 	}
 	return snap, nil
+}
+
+func (c *LibraryCache) songForAudio(ctx context.Context, trackID string) (types.AudioSong, bool, bool) {
+	if !c.listening.Load() {
+		return types.AudioSong{}, false, false
+	}
+	songs, ok := c.songs.fresh(ctx)
+	if !ok || songs.audioByID == nil {
+		return types.AudioSong{}, false, false
+	}
+	song, found := songs.audioByID[trackID]
+	return song, found, true
 }
 
 func (c *LibraryCache) loadPlays(ctx context.Context) (*playsSnapshot, error) {

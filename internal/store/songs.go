@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"orpheus-web/internal/types"
 )
 
@@ -208,6 +210,14 @@ func (s *Store) RecordSongPlay(ctx context.Context, userID, trackID string) (Rec
 }
 
 func (s *Store) SongForAudio(ctx context.Context, trackID string) (types.AudioSong, error) {
+	if s.Library != nil {
+		if song, found, ok := s.Library.songForAudio(ctx, trackID); ok {
+			if !found {
+				return types.AudioSong{}, pgx.ErrNoRows
+			}
+			return song, nil
+		}
+	}
 	var song types.AudioSong
 	err := s.Pool.QueryRow(ctx, `
 		select id, name, artist_name, album_name, is_available, updated_at, coalesce(audio_file_path, '')
