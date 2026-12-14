@@ -41,6 +41,15 @@ func TestHashedStaticAssetsAreImmutable(t *testing.T) {
 	if got := response.Header().Get("Cache-Control"); got != want {
 		t.Fatalf("Cache-Control = %q, want %q", got, want)
 	}
+
+	missing := httptest.NewRecorder()
+	(&Server{WebDir: webDir}).staticOrShell(missing, httptest.NewRequest("GET", "/assets/missing-B32bfDNH.js", nil))
+	if missing.Code != 404 {
+		t.Fatalf("missing hashed asset status = %d, want 404", missing.Code)
+	}
+	if got := missing.Header().Get("Cache-Control"); got != "" && got != "no-cache" {
+		t.Fatalf("missing hashed asset Cache-Control = %q, want empty or no-cache", got)
+	}
 }
 
 func TestDeleteSongRequiresAuthentication(t *testing.T) {

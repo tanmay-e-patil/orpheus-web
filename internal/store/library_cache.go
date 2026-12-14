@@ -262,16 +262,19 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 	return snap, nil
 }
 
-func (c *LibraryCache) songForAudio(ctx context.Context, trackID string) (types.AudioSong, bool, bool) {
+func (c *LibraryCache) songForAudio(ctx context.Context, trackID string) (types.AudioSong, bool) {
 	if !c.listening.Load() {
-		return types.AudioSong{}, false, false
+		return types.AudioSong{}, false
 	}
-	songs, ok := c.songs.fresh(ctx)
+	songs, ok := c.songs.freshNow()
 	if !ok || songs.audioByID == nil {
-		return types.AudioSong{}, false, false
+		return types.AudioSong{}, false
 	}
 	song, found := songs.audioByID[trackID]
-	return song, found, true
+	if !found {
+		return types.AudioSong{}, false
+	}
+	return song, true
 }
 
 func (c *LibraryCache) loadPlays(ctx context.Context) (*playsSnapshot, error) {
@@ -539,6 +542,14 @@ func (r *reloadable[T]) invalidate() {
 	case r.kick <- struct{}{}:
 	default:
 	}
+}
+
+func (r *reloadable[T]) freshNow() (T, bool) {
+	if p := r.ready.Load(); p != nil {
+		return *p, true
+	}
+	var zero T
+	return zero, false
 }
 
 func (r *reloadable[T]) fresh(ctx context.Context) (T, bool) {

@@ -221,8 +221,9 @@ func (a *AuthService) SessionFromRequest(r *http.Request) (*SessionClaims, error
 		if time.Now().Before(entry.expiresAt) {
 			return entry.claims, nil
 		}
-		a.sessions.Delete(tokenString)
-		a.sessionCount.Add(-1)
+		if _, deleted := a.sessions.LoadAndDelete(tokenString); deleted {
+			a.sessionCount.Add(-1)
+		}
 	}
 
 	secret := a.secret
@@ -240,6 +241,17 @@ func (a *AuthService) SessionFromRequest(r *http.Request) (*SessionClaims, error
 		return nil, errors.New("invalid session token")
 	}
 	if claims.ExpiresAt != nil && time.Now().Before(claims.ExpiresAt.Time) {
+		if a.sessionCount.Load() >= maxCachedSessions {
+			now := time.Now()
+			a.sessions.Range(func(k, v any) bool {
+				if !now.Before(v.(cachedSession).expiresAt) {
+					if _, deleted := a.sessions.LoadAndDelete(k); deleted {
+						a.sessionCount.Add(-1)
+					}
+				}
+				return true
+			})
+		}
 		if a.sessionCount.Load() < maxCachedSessions {
 			if _, loaded := a.sessions.LoadOrStore(tokenString, cachedSession{
 				claims:    claims,

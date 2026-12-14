@@ -8,8 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"orpheus-web/internal/types"
 )
 
@@ -233,10 +231,7 @@ func (s *Store) RecordSongPlay(ctx context.Context, userID, trackID string) (Rec
 
 func (s *Store) SongForAudio(ctx context.Context, trackID string) (types.AudioSong, error) {
 	if s.Library != nil {
-		if song, found, ok := s.Library.songForAudio(ctx, trackID); ok {
-			if !found {
-				return types.AudioSong{}, pgx.ErrNoRows
-			}
+		if song, ok := s.Library.songForAudio(ctx, trackID); ok {
 			return song, nil
 		}
 	}

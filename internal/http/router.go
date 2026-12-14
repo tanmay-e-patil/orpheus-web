@@ -3,6 +3,7 @@ package apphttp
 import (
 	"net/http"
 	"net/http/pprof"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -116,12 +117,17 @@ func (s *Server) staticOrShell(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/assets/") || r.URL.Path == "/manifest.webmanifest" {
+		fullPath := filepath.Join(s.WebDir, strings.TrimPrefix(filepath.Clean(r.URL.Path), "/"))
 		if isHashedAsset(r.URL.Path) {
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			if info, err := os.Stat(fullPath); err == nil && !info.IsDir() {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
-		http.ServeFile(w, r, filepath.Join(s.WebDir, strings.TrimPrefix(filepath.Clean(r.URL.Path), "/")))
+		http.ServeFile(w, r, fullPath)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-cache")
