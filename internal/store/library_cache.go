@@ -1,8 +1,12 @@
 package store
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"slices"
@@ -81,7 +85,25 @@ type pageCacheKey struct {
 }
 
 type cachedPage struct {
-	resp types.SongsPageResponse
+	resp      types.SongsPageResponse
+	jsonOnce  sync.Once
+	jsonBytes []byte
+	etag      string
+	jsonErr   error
+}
+
+func (p *cachedPage) encoded() ([]byte, string, error) {
+	p.jsonOnce.Do(func() {
+		var buf bytes.Buffer
+		if err := json.NewEncoder(&buf).Encode(p.resp); err != nil {
+			p.jsonErr = err
+			return
+		}
+		p.jsonBytes = buf.Bytes()
+		sum := sha256.Sum256(p.jsonBytes)
+		p.etag = `"` + hex.EncodeToString(sum[:8]) + `"`
+	})
+	return p.jsonBytes, p.etag, p.jsonErr
 }
 
 type pageCache struct {
@@ -276,26 +298,34 @@ func (c *LibraryCache) loadPlays(ctx context.Context) (*playsSnapshot, error) {
 }
 
 func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit int) (types.SongsPageResponse, bool) {
+	entry, ok := c.pageCached(ctx, opts, limit)
+	if !ok {
+		return types.SongsPageResponse{}, false
+	}
+	return entry.resp, true
+}
+
+func (c *LibraryCache) pageCached(ctx context.Context, opts FetchSongsOptions, limit int) (*cachedPage, bool) {
 	if !c.listening.Load() {
 		metrics.ObserveLibraryCache("not_listening")
-		return types.SongsPageResponse{}, false
+		return nil, false
 	}
 	songs, ok := c.songs.fresh(ctx)
 	if !ok {
 		metrics.ObserveLibraryCache("stale")
-		return types.SongsPageResponse{}, false
+		return nil, false
 	}
 	plays, ok := c.plays.fresh(ctx)
 	if !ok {
 		metrics.ObserveLibraryCache("stale")
-		return types.SongsPageResponse{}, false
+		return nil, false
 	}
 	pc := c.pageCacheFor(songs, plays)
 	if opts.Cursor == nil {
 		key := pageCacheKey{userID: opts.UserID, sort: opts.Sort, start: 0, limit: limit}
 		if v, found := pc.entries.Load(key); found {
 			metrics.ObserveLibraryCache("hit")
-			return v.(*cachedPage).resp, true
+			return v.(*cachedPage), true
 		}
 	}
 
@@ -321,7 +351,7 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 		position, found := rank[cursor.TrackID]
 		if !found {
 			metrics.ObserveLibraryCache("cursor_miss")
-			return types.SongsPageResponse{}, false
+			return nil, false
 		}
 		song := songs.byArtist[position]
 		if order != nil {
@@ -338,7 +368,7 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 		}
 		if !matches {
 			metrics.ObserveLibraryCache("cursor_miss")
-			return types.SongsPageResponse{}, false
+			return nil, false
 		}
 		start = position + 1
 	}
@@ -347,7 +377,7 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 	if start > 0 {
 		if v, found := pc.entries.Load(key); found {
 			metrics.ObserveLibraryCache("hit")
-			return v.(*cachedPage).resp, true
+			return v.(*cachedPage), true
 		}
 	}
 
@@ -373,19 +403,23 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 			nextCursor.CreatedAt = &createdAt
 		}
 	}
-	resp := types.SongsPageResponse{
-		Songs:        out,
-		NextCursor:   nextCursor,
-		HasMore:      hasMore,
-		PageRevision: types.SongPageRevision(out),
+	entry := &cachedPage{
+		resp: types.SongsPageResponse{
+			Songs:        out,
+			NextCursor:   nextCursor,
+			HasMore:      hasMore,
+			PageRevision: types.SongPageRevision(out),
+		},
 	}
 	if pc.size.Load() < maxCachedPages {
-		if _, loaded := pc.entries.LoadOrStore(key, &cachedPage{resp: resp}); !loaded {
+		if existing, loaded := pc.entries.LoadOrStore(key, entry); loaded {
+			entry = existing.(*cachedPage)
+		} else {
 			pc.size.Add(1)
 		}
 	}
 	metrics.ObserveLibraryCache("hit")
-	return resp, true
+	return entry, true
 }
 
 // mostPlayed matches ORDER BY play_count DESC, artist_name, id: a stable sort

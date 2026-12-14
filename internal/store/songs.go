@@ -54,14 +54,36 @@ type RedownloadSong struct {
 	ArtistName string
 }
 
-func (s *Store) FetchSongsPage(ctx context.Context, opts FetchSongsOptions) (types.SongsPageResponse, error) {
-	limit := opts.Limit
+func clampSongLimit(limit int) int {
 	if limit <= 0 {
-		limit = 50
+		return 50
 	}
 	if limit > maxSongLimit {
-		limit = maxSongLimit
+		return maxSongLimit
 	}
+	return limit
+}
+
+// FetchSongsPageJSON returns pre-encoded JSON bytes and an ETag when the
+// library cache can serve the request directly, avoiding per-request JSON
+// reflection and allocation.
+func (s *Store) FetchSongsPageJSON(ctx context.Context, opts FetchSongsOptions) ([]byte, string, bool, error) {
+	if s.Library == nil {
+		return nil, "", false, nil
+	}
+	entry, ok := s.Library.pageCached(ctx, opts, clampSongLimit(opts.Limit))
+	if !ok {
+		return nil, "", false, nil
+	}
+	body, etag, err := entry.encoded()
+	if err != nil {
+		return nil, "", false, err
+	}
+	return body, etag, true, nil
+}
+
+func (s *Store) FetchSongsPage(ctx context.Context, opts FetchSongsOptions) (types.SongsPageResponse, error) {
+	limit := clampSongLimit(opts.Limit)
 	if s.Library != nil {
 		if page, ok := s.Library.page(ctx, opts, limit); ok {
 			return page, nil

@@ -59,7 +59,21 @@ func GetSongs(db *store.Store, userIDFromContext func(context.Context) (string, 
 			}
 			limit = parsed
 		}
-		page, err := db.FetchSongsPage(r.Context(), store.FetchSongsOptions{UserID: userID, Cursor: cursor, Limit: limit, Sort: sort})
+		opts := store.FetchSongsOptions{UserID: userID, Cursor: cursor, Limit: limit, Sort: sort}
+		if body, etag, ok, err := db.FetchSongsPageJSON(r.Context(), opts); err == nil && ok {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "private, no-cache")
+			w.Header().Set("ETag", etag)
+			if r.Header.Get("If-None-Match") == etag {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(body)
+			return
+		}
+		page, err := db.FetchSongsPage(r.Context(), opts)
 		if err != nil {
 			slog.ErrorContext(r.Context(), "songs fetch failed", "component", "api", "limit", limit, "error", err)
 			Error(w, http.StatusInternalServerError, "songs_failed", "Could not fetch songs")
