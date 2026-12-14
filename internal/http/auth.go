@@ -8,6 +8,8 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -33,13 +35,27 @@ type SessionClaims struct {
 	jwt.RegisteredClaims
 }
 
+type cachedSession struct {
+	claims    *SessionClaims
+	expiresAt time.Time
+}
+
+const maxCachedSessions = 4096
+
 type AuthService struct {
-	cfg   config.Config
-	store *store.Store
+	cfg          config.Config
+	store        *store.Store
+	secret       []byte
+	sessions     sync.Map // token -> cachedSession
+	sessionCount atomic.Int32
 }
 
 func NewAuthService(cfg config.Config, db *store.Store) *AuthService {
-	return &AuthService{cfg: cfg, store: db}
+	return &AuthService{
+		cfg:    cfg,
+		store:  db,
+		secret: []byte(cfg.AuthCookieSecret),
+	}
 }
 
 func (a *AuthService) ValidateCredentials(email, password string) (*store.User, bool) {
@@ -200,8 +216,22 @@ func (a *AuthService) SessionFromRequest(r *http.Request) (*SessionClaims, error
 		return nil, errors.New("no session token")
 	}
 
+	if cached, ok := a.sessions.Load(tokenString); ok {
+		entry := cached.(cachedSession)
+		if time.Now().Before(entry.expiresAt) {
+			return entry.claims, nil
+		}
+		if _, deleted := a.sessions.LoadAndDelete(tokenString); deleted {
+			a.sessionCount.Add(-1)
+		}
+	}
+
+	secret := a.secret
+	if len(secret) == 0 && a.cfg.AuthCookieSecret != "" {
+		secret = []byte(a.cfg.AuthCookieSecret)
+	}
 	token, err := jwt.ParseWithClaims(tokenString, &SessionClaims{}, func(t *jwt.Token) (any, error) {
-		return []byte(a.cfg.AuthCookieSecret), nil
+		return secret, nil
 	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 	if err != nil {
 		return nil, err
@@ -209,6 +239,27 @@ func (a *AuthService) SessionFromRequest(r *http.Request) (*SessionClaims, error
 	claims, ok := token.Claims.(*SessionClaims)
 	if !ok || !token.Valid {
 		return nil, errors.New("invalid session token")
+	}
+	if claims.ExpiresAt != nil && time.Now().Before(claims.ExpiresAt.Time) {
+		if a.sessionCount.Load() >= maxCachedSessions {
+			now := time.Now()
+			a.sessions.Range(func(k, v any) bool {
+				if !now.Before(v.(cachedSession).expiresAt) {
+					if _, deleted := a.sessions.LoadAndDelete(k); deleted {
+						a.sessionCount.Add(-1)
+					}
+				}
+				return true
+			})
+		}
+		if a.sessionCount.Load() < maxCachedSessions {
+			if _, loaded := a.sessions.LoadOrStore(tokenString, cachedSession{
+				claims:    claims,
+				expiresAt: claims.ExpiresAt.Time,
+			}); !loaded {
+				a.sessionCount.Add(1)
+			}
+		}
 	}
 	return claims, nil
 }

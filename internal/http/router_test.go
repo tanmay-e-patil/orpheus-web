@@ -25,6 +25,33 @@ func TestStaticFilesRequireRevalidation(t *testing.T) {
 	}
 }
 
+func TestHashedStaticAssetsAreImmutable(t *testing.T) {
+	webDir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(webDir, "assets"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(webDir, "assets", "index-B32bfDNH.js"), []byte("console.log(1)"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	response := httptest.NewRecorder()
+	(&Server{WebDir: webDir}).staticOrShell(response, httptest.NewRequest("GET", "/assets/index-B32bfDNH.js", nil))
+
+	want := "public, max-age=31536000, immutable"
+	if got := response.Header().Get("Cache-Control"); got != want {
+		t.Fatalf("Cache-Control = %q, want %q", got, want)
+	}
+
+	missing := httptest.NewRecorder()
+	(&Server{WebDir: webDir}).staticOrShell(missing, httptest.NewRequest("GET", "/assets/missing-B32bfDNH.js", nil))
+	if missing.Code != 404 {
+		t.Fatalf("missing hashed asset status = %d, want 404", missing.Code)
+	}
+	if got := missing.Header().Get("Cache-Control"); got != "" && got != "no-cache" {
+		t.Fatalf("missing hashed asset Cache-Control = %q, want empty or no-cache", got)
+	}
+}
+
 func TestDeleteSongRequiresAuthentication(t *testing.T) {
 	server := &Server{Auth: NewAuthService(config.Config{}, nil)}
 	response := httptest.NewRecorder()

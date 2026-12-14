@@ -3,6 +3,7 @@ package apphttp
 import (
 	"net/http"
 	"net/http/pprof"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -115,11 +116,21 @@ func (s *Server) staticOrShell(w http.ResponseWriter, r *http.Request) {
 		handlers.Error(w, http.StatusNotFound, "not_found", "Not found")
 		return
 	}
-	w.Header().Set("Cache-Control", "no-cache")
 	if strings.HasPrefix(r.URL.Path, "/assets/") || r.URL.Path == "/manifest.webmanifest" {
-		http.ServeFile(w, r, filepath.Join(s.WebDir, strings.TrimPrefix(filepath.Clean(r.URL.Path), "/")))
+		fullPath := filepath.Join(s.WebDir, strings.TrimPrefix(filepath.Clean(r.URL.Path), "/"))
+		if isHashedAsset(r.URL.Path) {
+			if info, err := os.Stat(fullPath); err == nil && !info.IsDir() {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "no-cache")
+			}
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		http.ServeFile(w, r, fullPath)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-cache")
 	if !knownAppPath(r.URL.Path) {
 		handlers.Error(w, http.StatusNotFound, "not_found", "Not found")
 		return
@@ -148,4 +159,39 @@ func isSongEditPath(path string) bool {
 	}
 	id := strings.TrimSuffix(strings.TrimPrefix(path, "/songs/"), "/edit")
 	return id != "" && !strings.Contains(id, "/")
+}
+
+// isHashedAsset matches Vite fingerprinted bundles under /assets/ such as
+// /assets/index-B32bfDNH.js or /assets/index-kKiUw_j6.css.
+func isHashedAsset(path string) bool {
+	if !strings.HasPrefix(path, "/assets/") {
+		return false
+	}
+	base := filepath.Base(path)
+	dot := strings.LastIndexByte(base, '.')
+	if dot <= 0 {
+		return false
+	}
+	switch base[dot+1:] {
+	case "js", "css", "woff", "woff2":
+	default:
+		return false
+	}
+	stem := base[:dot]
+	dash := strings.LastIndexByte(stem, '-')
+	if dash <= 0 {
+		return false
+	}
+	hash := stem[dash+1:]
+	if len(hash) < 8 {
+		return false
+	}
+	for i := 0; i < len(hash); i++ {
+		c := hash[i]
+		isAlphaNum := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'
+		if !isAlphaNum {
+			return false
+		}
+	}
+	return true
 }

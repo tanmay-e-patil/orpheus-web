@@ -16,6 +16,12 @@ import (
 )
 
 func StreamSongAudio(db *store.Store, libraryPath string) http.HandlerFunc {
+	baseDir := strings.TrimSpace(libraryPath)
+	var baseAbs string
+	var baseErr error
+	if baseDir != "" {
+		baseAbs, baseErr = filepath.Abs(baseDir)
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		trackID := strings.TrimSpace(r.PathValue("trackId"))
 		if trackID == "" {
@@ -35,7 +41,11 @@ func StreamSongAudio(db *store.Store, libraryPath string) http.HandlerFunc {
 			Error(w, http.StatusNotFound, "song_unavailable", "Song is not available")
 			return
 		}
-		path, err := LibraryAudioPath(libraryPath, song)
+		if baseDir == "" || baseErr != nil {
+			Error(w, http.StatusNotFound, "audio_missing", "Audio file missing")
+			return
+		}
+		path, err := libraryAudioPathFromBase(baseAbs, song)
 		if err != nil {
 			Error(w, http.StatusNotFound, "audio_missing", "Audio file missing")
 			return
@@ -82,6 +92,14 @@ func LibraryAudioPath(baseDir string, song types.AudioSong) (string, error) {
 	if baseDir == "" {
 		return "", errors.New("library path is empty")
 	}
+	baseAbs, err := filepath.Abs(baseDir)
+	if err != nil {
+		return "", fmt.Errorf("resolve library path: %w", err)
+	}
+	return libraryAudioPathFromBase(baseAbs, song)
+}
+
+func libraryAudioPathFromBase(baseAbs string, song types.AudioSong) (string, error) {
 	relativePath := song.AudioFilePath
 	if relativePath == "" {
 		if strings.TrimSpace(song.ArtistName) == "" || strings.TrimSpace(song.AlbumName) == "" || strings.TrimSpace(song.Name) == "" {
@@ -97,19 +115,12 @@ func LibraryAudioPath(baseDir string, song types.AudioSong) (string, error) {
 	if hasUnsafePathSegment(relativePath) {
 		return "", errors.New("audio path is unsafe")
 	}
-	baseAbs, err := filepath.Abs(baseDir)
-	if err != nil {
-		return "", fmt.Errorf("resolve library path: %w", err)
+	fullAbs := filepath.Join(baseAbs, relativePath)
+	prefix := baseAbs
+	if !strings.HasSuffix(prefix, string(filepath.Separator)) {
+		prefix += string(filepath.Separator)
 	}
-	fullAbs, err := filepath.Abs(filepath.Join(baseAbs, relativePath))
-	if err != nil {
-		return "", fmt.Errorf("resolve audio path: %w", err)
-	}
-	rel, err := filepath.Rel(baseAbs, fullAbs)
-	if err != nil {
-		return "", fmt.Errorf("validate audio path: %w", err)
-	}
-	if rel == "." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || rel == ".." || filepath.IsAbs(rel) {
+	if fullAbs == baseAbs || !strings.HasPrefix(fullAbs, prefix) {
 		return "", errors.New("audio path escapes library")
 	}
 	return fullAbs, nil

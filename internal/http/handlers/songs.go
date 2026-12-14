@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -59,7 +60,21 @@ func GetSongs(db *store.Store, userIDFromContext func(context.Context) (string, 
 			}
 			limit = parsed
 		}
-		page, err := db.FetchSongsPage(r.Context(), store.FetchSongsOptions{UserID: userID, Cursor: cursor, Limit: limit, Sort: sort})
+		opts := store.FetchSongsOptions{UserID: userID, Cursor: cursor, Limit: limit, Sort: sort}
+		if body, etag, ok, err := db.FetchSongsPageJSON(r.Context(), opts); err == nil && ok {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "private, no-cache")
+			w.Header().Set("ETag", etag)
+			if ifNoneMatchMatches(r.Header.Get("If-None-Match"), etag) {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(body)
+			return
+		}
+		page, err := db.FetchSongsPage(r.Context(), opts)
 		if err != nil {
 			slog.ErrorContext(r.Context(), "songs fetch failed", "component", "api", "limit", limit, "error", err)
 			Error(w, http.StatusInternalServerError, "songs_failed", "Could not fetch songs")
@@ -142,4 +157,20 @@ func SaveLyrics(db *store.Store) http.HandlerFunc {
 		}
 		JSON(w, http.StatusOK, map[string]bool{"ok": true})
 	}
+}
+
+// ifNoneMatchMatches implements RFC 9110 weak ETag comparison so Cloudflare
+// weak ETags (W/"...") and comma-separated lists match cleanly.
+func ifNoneMatchMatches(header, etag string) bool {
+	if header == "" || etag == "" {
+		return false
+	}
+	target := strings.TrimPrefix(etag, "W/")
+	for _, part := range strings.Split(header, ",") {
+		candidate := strings.TrimSpace(part)
+		if candidate == "*" || strings.TrimPrefix(candidate, "W/") == target {
+			return true
+		}
+	}
+	return false
 }

@@ -1,8 +1,12 @@
 package store
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"slices"
@@ -37,8 +41,9 @@ type LibraryCache struct {
 	plays     *reloadable[*playsSnapshot]
 	listening atomic.Bool
 
-	memoMu sync.Mutex
+	memoMu sync.RWMutex
 	memo   map[string]*mostPlayedOrder
+	pages  atomic.Pointer[pageCache]
 }
 
 type songsSnapshot struct {
@@ -46,6 +51,7 @@ type songsSnapshot struct {
 	byRecent   []int               // indexes into byArtist, ORDER BY created_at DESC, id
 	artistRank map[string]int
 	recentRank map[string]int
+	audioByID  map[string]types.AudioSong
 }
 
 type playsSnapshot struct {
@@ -53,10 +59,74 @@ type playsSnapshot struct {
 }
 
 type mostPlayedOrder struct {
-	songs *songsSnapshot
-	plays *playsSnapshot
-	order []int // indexes into songs.byArtist
-	rank  map[string]int
+	songs    *songsSnapshot
+	plays    *playsSnapshot
+	order    []int // indexes into songs.byArtist
+	rankOnce sync.Once
+	rank     map[string]int
+}
+
+func (m *mostPlayedOrder) rankMap() map[string]int {
+	m.rankOnce.Do(func() {
+		r := make(map[string]int, len(m.order))
+		for position, index := range m.order {
+			r[m.songs.byArtist[index].TrackID] = position
+		}
+		m.rank = r
+	})
+	return m.rank
+}
+
+type pageCacheKey struct {
+	userID string
+	sort   SongSort
+	start  int
+	limit  int
+}
+
+type cachedPage struct {
+	resp      types.SongsPageResponse
+	jsonOnce  sync.Once
+	jsonBytes []byte
+	etag      string
+	jsonErr   error
+}
+
+func (p *cachedPage) encoded() ([]byte, string, error) {
+	p.jsonOnce.Do(func() {
+		var buf bytes.Buffer
+		if err := json.NewEncoder(&buf).Encode(p.resp); err != nil {
+			p.jsonErr = err
+			return
+		}
+		p.jsonBytes = buf.Bytes()
+		sum := sha256.Sum256(p.jsonBytes)
+		p.etag = `"` + hex.EncodeToString(sum[:8]) + `"`
+	})
+	return p.jsonBytes, p.etag, p.jsonErr
+}
+
+type pageCache struct {
+	songs   *songsSnapshot
+	plays   *playsSnapshot
+	entries sync.Map // pageCacheKey -> *cachedPage
+	size    atomic.Int32
+}
+
+const maxCachedPages = 512
+
+func (c *LibraryCache) pageCacheFor(songs *songsSnapshot, plays *playsSnapshot) *pageCache {
+	if pc := c.pages.Load(); pc != nil && pc.songs == songs && pc.plays == plays {
+		return pc
+	}
+	fresh := &pageCache{songs: songs, plays: plays}
+	if c.pages.CompareAndSwap(c.pages.Load(), fresh) {
+		return fresh
+	}
+	if pc := c.pages.Load(); pc != nil && pc.songs == songs && pc.plays == plays {
+		return pc
+	}
+	return fresh
 }
 
 func NewLibraryCache(db *Store) *LibraryCache {
@@ -129,6 +199,7 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 	rows, err := c.db.Pool.Query(ctx, `
 		select id, name, artist_name, album_name, album_art, duration, yt_video_id,
 		       lyrics, synced_lyrics, is_lyrics_available, is_available, created_at,
+		       updated_at, coalesce(audio_file_path, ''),
 		       row_number() over (order by created_at desc, id asc) - 1
 		from songs
 		where deleted_at is null
@@ -138,15 +209,21 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	snap := &songsSnapshot{artistRank: map[string]int{}, recentRank: map[string]int{}}
+	snap := &songsSnapshot{
+		artistRank: map[string]int{},
+		recentRank: map[string]int{},
+		audioByID:  map[string]types.AudioSong{},
+	}
 	var recentPositions []int64
 	for rows.Next() {
 		var song types.LibrarySong
 		var lyrics, syncedLyrics sql.NullString
 		var isLyrics sql.NullBool
+		var updatedAt time.Time
+		var audioFilePath string
 		var recent int64
 		if err := rows.Scan(&song.TrackID, &song.Name, &song.ArtistName, &song.AlbumName, &song.AlbumArt, &song.Duration, &song.YoutubeVideoID,
-			&lyrics, &syncedLyrics, &isLyrics, &song.IsAvailable, &song.CreatedAt, &recent); err != nil {
+			&lyrics, &syncedLyrics, &isLyrics, &song.IsAvailable, &song.CreatedAt, &updatedAt, &audioFilePath, &recent); err != nil {
 			return nil, err
 		}
 		song.Lyrics = lyrics.String
@@ -160,6 +237,15 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 		}
 		snap.artistRank[song.TrackID] = len(snap.byArtist)
 		snap.byArtist = append(snap.byArtist, song)
+		snap.audioByID[song.TrackID] = types.AudioSong{
+			AudioFilePath: audioFilePath,
+			TrackID:       song.TrackID,
+			Name:          song.Name,
+			ArtistName:    song.ArtistName,
+			AlbumName:     song.AlbumName,
+			IsAvailable:   song.IsAvailable,
+			UpdatedAt:     updatedAt,
+		}
 		recentPositions = append(recentPositions, recent)
 	}
 	if err := rows.Err(); err != nil {
@@ -174,6 +260,21 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 		snap.recentRank[snap.byArtist[i].TrackID] = int(position)
 	}
 	return snap, nil
+}
+
+func (c *LibraryCache) songForAudio(ctx context.Context, trackID string) (types.AudioSong, bool) {
+	if !c.listening.Load() {
+		return types.AudioSong{}, false
+	}
+	songs, ok := c.songs.freshNow()
+	if !ok || songs.audioByID == nil {
+		return types.AudioSong{}, false
+	}
+	song, found := songs.audioByID[trackID]
+	if !found {
+		return types.AudioSong{}, false
+	}
+	return song, true
 }
 
 func (c *LibraryCache) loadPlays(ctx context.Context) (*playsSnapshot, error) {
@@ -200,20 +301,37 @@ func (c *LibraryCache) loadPlays(ctx context.Context) (*playsSnapshot, error) {
 }
 
 func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit int) (types.SongsPageResponse, bool) {
+	entry, ok := c.pageCached(ctx, opts, limit)
+	if !ok {
+		return types.SongsPageResponse{}, false
+	}
+	return entry.resp, true
+}
+
+func (c *LibraryCache) pageCached(ctx context.Context, opts FetchSongsOptions, limit int) (*cachedPage, bool) {
 	if !c.listening.Load() {
 		metrics.ObserveLibraryCache("not_listening")
-		return types.SongsPageResponse{}, false
+		return nil, false
 	}
 	songs, ok := c.songs.fresh(ctx)
 	if !ok {
 		metrics.ObserveLibraryCache("stale")
-		return types.SongsPageResponse{}, false
+		return nil, false
 	}
 	plays, ok := c.plays.fresh(ctx)
 	if !ok {
 		metrics.ObserveLibraryCache("stale")
-		return types.SongsPageResponse{}, false
+		return nil, false
 	}
+	pc := c.pageCacheFor(songs, plays)
+	if opts.Cursor == nil {
+		key := pageCacheKey{userID: opts.UserID, sort: opts.Sort, start: 0, limit: limit}
+		if v, found := pc.entries.Load(key); found {
+			metrics.ObserveLibraryCache("hit")
+			return v.(*cachedPage), true
+		}
+	}
+
 	userPlays := plays.counts[opts.UserID]
 
 	var order []int // nil means identity over byArtist
@@ -221,7 +339,10 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 	switch opts.Sort {
 	case SongSortMostPlayed:
 		mp := c.mostPlayed(opts.UserID, songs, plays)
-		order, rank = mp.order, mp.rank
+		order = mp.order
+		if opts.Cursor != nil {
+			rank = mp.rankMap()
+		}
 	case SongSortRecentlyAdded:
 		order, rank = songs.byRecent, songs.recentRank
 	default:
@@ -233,7 +354,7 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 		position, found := rank[cursor.TrackID]
 		if !found {
 			metrics.ObserveLibraryCache("cursor_miss")
-			return types.SongsPageResponse{}, false
+			return nil, false
 		}
 		song := songs.byArtist[position]
 		if order != nil {
@@ -250,9 +371,17 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 		}
 		if !matches {
 			metrics.ObserveLibraryCache("cursor_miss")
-			return types.SongsPageResponse{}, false
+			return nil, false
 		}
 		start = position + 1
+	}
+
+	key := pageCacheKey{userID: opts.UserID, sort: opts.Sort, start: start, limit: limit}
+	if start > 0 {
+		if v, found := pc.entries.Load(key); found {
+			metrics.ObserveLibraryCache("hit")
+			return v.(*cachedPage), true
+		}
 	}
 
 	total := len(songs.byArtist)
@@ -277,36 +406,108 @@ func (c *LibraryCache) page(ctx context.Context, opts FetchSongsOptions, limit i
 			nextCursor.CreatedAt = &createdAt
 		}
 	}
+	entry := &cachedPage{
+		resp: types.SongsPageResponse{
+			Songs:        out,
+			NextCursor:   nextCursor,
+			HasMore:      hasMore,
+			PageRevision: types.SongPageRevision(out),
+		},
+	}
+	if pc.size.Load() < maxCachedPages {
+		if existing, loaded := pc.entries.LoadOrStore(key, entry); loaded {
+			entry = existing.(*cachedPage)
+		} else {
+			pc.size.Add(1)
+		}
+	}
 	metrics.ObserveLibraryCache("hit")
-	return types.SongsPageResponse{
-		Songs:        out,
-		NextCursor:   nextCursor,
-		HasMore:      hasMore,
-		PageRevision: types.SongPageRevision(out),
-	}, true
+	return entry, true
 }
 
 // mostPlayed matches ORDER BY play_count DESC, artist_name, id: a stable sort
 // by play count over the artist order.
 func (c *LibraryCache) mostPlayed(userID string, songs *songsSnapshot, plays *playsSnapshot) *mostPlayedOrder {
+	c.memoMu.RLock()
+	if mp := c.memo[userID]; mp != nil && mp.songs == songs && mp.plays == plays {
+		c.memoMu.RUnlock()
+		return mp
+	}
+	c.memoMu.RUnlock()
+
 	c.memoMu.Lock()
 	defer c.memoMu.Unlock()
 	if mp := c.memo[userID]; mp != nil && mp.songs == songs && mp.plays == plays {
 		return mp
 	}
+	n := len(songs.byArtist)
 	counts := plays.counts[userID]
-	order := make([]int, len(songs.byArtist))
-	for i := range order {
-		order[i] = i
+	order := make([]int, n)
+	if len(counts) == 0 {
+		for i := range order {
+			order[i] = i
+		}
+	} else {
+		playCounts := make([]int, n)
+		maxCount := 0
+		for i := range songs.byArtist {
+			if cnt := counts[songs.byArtist[i].TrackID]; cnt > 0 {
+				playCounts[i] = cnt
+				if cnt > maxCount {
+					maxCount = cnt
+				}
+			}
+		}
+		switch {
+		case maxCount == 0:
+			for i := range order {
+				order[i] = i
+			}
+		case maxCount <= 4096:
+			freq := make([]int, maxCount+1)
+			for _, cnt := range playCounts {
+				freq[cnt]++
+			}
+			// Prefix sums in descending order of play count.
+			pos := 0
+			for cnt := maxCount; cnt >= 0; cnt-- {
+				f := freq[cnt]
+				freq[cnt] = pos
+				pos += f
+			}
+			for i, cnt := range playCounts {
+				p := freq[cnt]
+				order[p] = i
+				freq[cnt] = p + 1
+			}
+		default:
+			type item struct {
+				idx int
+				cnt int
+			}
+			nonZero := make([]item, 0, min(len(counts), n))
+			for i, cnt := range playCounts {
+				if cnt > 0 {
+					nonZero = append(nonZero, item{idx: i, cnt: cnt})
+				}
+			}
+			slices.SortStableFunc(nonZero, func(a, b item) int {
+				return b.cnt - a.cnt
+			})
+			pos := 0
+			for _, it := range nonZero {
+				order[pos] = it.idx
+				pos++
+			}
+			for i, cnt := range playCounts {
+				if cnt == 0 {
+					order[pos] = i
+					pos++
+				}
+			}
+		}
 	}
-	slices.SortStableFunc(order, func(a, b int) int {
-		return counts[songs.byArtist[b].TrackID] - counts[songs.byArtist[a].TrackID]
-	})
-	rank := make(map[string]int, len(order))
-	for position, index := range order {
-		rank[songs.byArtist[index].TrackID] = position
-	}
-	mp := &mostPlayedOrder{songs: songs, plays: plays, order: order, rank: rank}
+	mp := &mostPlayedOrder{songs: songs, plays: plays, order: order}
 	c.memo[userID] = mp
 	return mp
 }
@@ -315,8 +516,9 @@ func (c *LibraryCache) mostPlayed(userID string, songs *songsSnapshot, plays *pl
 // invalidated. Readers only receive a value loaded after their read began
 // waiting on every invalidation that preceded it.
 type reloadable[T any] struct {
-	load func(context.Context) (T, error)
-	kick chan struct{}
+	load  func(context.Context) (T, error)
+	kick  chan struct{}
+	ready atomic.Pointer[T]
 
 	mu      sync.Mutex
 	value   T
@@ -334,6 +536,7 @@ func newReloadable[T any](load func(context.Context) (T, error)) *reloadable[T] 
 func (r *reloadable[T]) invalidate() {
 	r.mu.Lock()
 	r.want++
+	r.ready.Store(nil)
 	r.mu.Unlock()
 	select {
 	case r.kick <- struct{}{}:
@@ -341,12 +544,25 @@ func (r *reloadable[T]) invalidate() {
 	}
 }
 
+func (r *reloadable[T]) freshNow() (T, bool) {
+	if p := r.ready.Load(); p != nil {
+		return *p, true
+	}
+	var zero T
+	return zero, false
+}
+
 func (r *reloadable[T]) fresh(ctx context.Context) (T, bool) {
+	if p := r.ready.Load(); p != nil {
+		return *p, true
+	}
 	var zero T
 	r.mu.Lock()
 	target := r.want
 	if r.have >= target {
 		value := r.value
+		v := value
+		r.ready.Store(&v)
 		r.mu.Unlock()
 		return value, true
 	}
@@ -369,6 +585,10 @@ func (r *reloadable[T]) fresh(ctx context.Context) (T, bool) {
 		r.mu.Lock()
 	}
 	value := r.value
+	if r.have >= r.want {
+		v := value
+		r.ready.Store(&v)
+	}
 	r.mu.Unlock()
 	return value, true
 }
@@ -417,6 +637,10 @@ func (r *reloadable[T]) run(ctx context.Context, name string) {
 			r.value = value
 			r.have = target
 			r.failing = false
+			if r.have >= r.want {
+				v := value
+				r.ready.Store(&v)
+			}
 			close(r.changed)
 			r.changed = make(chan struct{})
 			r.mu.Unlock()
