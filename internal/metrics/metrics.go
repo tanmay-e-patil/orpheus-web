@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -62,14 +63,44 @@ func init() {
 	prometheus.MustRegister(HTTPRequestDuration, PlaybackStartDuration, HTTPTimeToFirstByte, LibraryCacheRequests, LibraryCacheReloadDuration, HTTPRequestsTotal, QueuePublishTotal, OutboxPending, OutboxOldestCreated, DeletionPending, DeletionOldestCreated)
 }
 
+type httpMetricKey struct {
+	method string
+	route  string
+	status int
+}
+
+type httpMetricObservers struct {
+	total prometheus.Counter
+	dur   prometheus.Observer
+	ttfb  prometheus.Observer
+}
+
+var (
+	httpMetricCache   sync.Map // httpMetricKey -> httpMetricObservers
+	libraryCacheHit   = LibraryCacheRequests.WithLabelValues("hit")
+	libraryCacheStale = LibraryCacheRequests.WithLabelValues("stale")
+)
+
 func ObserveHTTPRequest(method, route string, status int, duration, timeToFirstByte time.Duration) {
 	if route == "" {
 		route = "unknown"
 	}
-	statusText := strconv.Itoa(status)
-	HTTPRequestsTotal.WithLabelValues(method, route, statusText).Inc()
-	HTTPRequestDuration.WithLabelValues(method, route, statusText).Observe(duration.Seconds())
-	HTTPTimeToFirstByte.WithLabelValues(method, route, statusText).Observe(timeToFirstByte.Seconds())
+	key := httpMetricKey{method: method, route: route, status: status}
+	var obs httpMetricObservers
+	if v, ok := httpMetricCache.Load(key); ok {
+		obs = v.(httpMetricObservers)
+	} else {
+		statusText := strconv.Itoa(status)
+		obs = httpMetricObservers{
+			total: HTTPRequestsTotal.WithLabelValues(method, route, statusText),
+			dur:   HTTPRequestDuration.WithLabelValues(method, route, statusText),
+			ttfb:  HTTPTimeToFirstByte.WithLabelValues(method, route, statusText),
+		}
+		httpMetricCache.Store(key, obs)
+	}
+	obs.total.Inc()
+	obs.dur.Observe(duration.Seconds())
+	obs.ttfb.Observe(timeToFirstByte.Seconds())
 }
 
 func ObserveQueuePublish(queue, result string) {
@@ -77,7 +108,14 @@ func ObserveQueuePublish(queue, result string) {
 }
 
 func ObserveLibraryCache(result string) {
-	LibraryCacheRequests.WithLabelValues(result).Inc()
+	switch result {
+	case "hit":
+		libraryCacheHit.Inc()
+	case "stale":
+		libraryCacheStale.Inc()
+	default:
+		LibraryCacheRequests.WithLabelValues(result).Inc()
+	}
 }
 
 func ObserveLibraryCacheReload(part string, duration time.Duration) {
