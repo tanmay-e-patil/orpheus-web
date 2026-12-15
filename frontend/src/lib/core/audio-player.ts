@@ -45,7 +45,7 @@ export function initAudioPlayer() {
   if (initialized) return;
   initialized = true;
   const audio = new Audio();
-  audio.preload = 'metadata';
+  audio.preload = 'auto';
   configureAudioSession();
   initMediaSession();
 
@@ -134,10 +134,14 @@ export function initAudioPlayer() {
       console.info('Loading song audio', { trackId: song.trackId, audioUrl });
       loadedAudioUrl = audioUrl;
       playbackStart.loaded();
-      if (audio.src !== new URL(audioUrl, window.location.href).href) {
+      const targetSrc = new URL(audioUrl, window.location.href).href;
+      if (audio.src !== targetSrc) {
         audio.src = audioUrl;
+      } else if (audio.readyState >= 2) {
+        audio.currentTime = 0;
+      } else {
+        audio.load();
       }
-      audio.load();
     },
     play: () => {
       configureAudioSession();

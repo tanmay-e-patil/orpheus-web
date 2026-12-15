@@ -22,15 +22,18 @@ function constrainedConnection(): boolean {
   );
 }
 
+export type PrefetchPriority = 'low' | 'high';
+
 /**
- * Warms the browser HTTP cache with the next song's audio so skipping to it
- * starts without a network round trip. The server sends
- * `Cache-Control: private, no-cache` with an ETag, so the cached copy is
- * revalidated (304) rather than trusted blindly.
+ * Warms the browser HTTP cache with a song's audio so clicking or skipping to
+ * it starts without a network round trip. Versioned audio URLs are served with
+ * `Cache-Control: private, max-age=31536000, immutable`; unversioned URLs fall
+ * back to ETag revalidation (304).
  */
 export function prefetchSongAudio(
   song: Song | null | undefined,
   fetchImpl: typeof fetch = fetch,
+  priority: PrefetchPriority = 'low',
 ): Promise<void> | null {
   if (!song?.trackId || song.isAvailable === false) return null;
   const url = songAudioUrl(song);
@@ -42,7 +45,7 @@ export function prefetchSongAudio(
   prefetched.add(url);
   return fetchImpl(url, {
     credentials: 'same-origin',
-    priority: 'low',
+    priority,
   } as RequestInit)
     .then(async (response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);

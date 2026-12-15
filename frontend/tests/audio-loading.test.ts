@@ -12,6 +12,7 @@ class AudioFixture extends EventTarget {
   volume = 1;
   muted = false;
   preload = '';
+  loadCalls = 0;
   constructor() {
     super();
     AudioFixture.instance = this;
@@ -25,6 +26,7 @@ class AudioFixture extends EventTarget {
     this.dispatchEvent(new Event('pause'));
   }
   load() {
+    this.loadCalls += 1;
     this.currentTime = 0;
     this.readyState = 0;
   }
@@ -139,4 +141,12 @@ it('reports playback start time for new songs', async () => {
   audio.dispatchEvent(new Event('playing'));
   expect(store.currentSong()?.trackId).toBe('two');
   expect(reports()[1]).toEqual(expect.objectContaining({ trigger: 'auto' }));
+});
+
+it('preloads audio aggressively and avoids redundant load() calls when switching tracks', async () => {
+  const { store, audio } = await start();
+  expect(audio.preload).toBe('auto');
+  expect(audio.loadCalls).toBe(0);
+  store.next();
+  expect(audio.loadCalls).toBe(0);
 });

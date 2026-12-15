@@ -97,17 +97,17 @@ func TestServeAudioFileRevalidatesWithETag(t *testing.T) {
 	if err := os.WriteFile(path, []byte("0123456789"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	get := func(header, value string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodGet, "/api/songs/track/audio", nil)
+	get := func(target, header, value string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
 		if header != "" {
 			req.Header.Set(header, value)
 		}
 		rec := httptest.NewRecorder()
-		serveAudioFile(rec, req, path)
+		serveAudioFile(rec, req, path, "v2")
 		return rec
 	}
 
-	first := get("", "")
+	first := get("/api/songs/track/audio", "", "")
 	etag := first.Header().Get("ETag")
 	if first.Code != http.StatusOK || etag == "" {
 		t.Fatalf("status = %d, ETag = %q", first.Code, etag)
@@ -115,10 +115,16 @@ func TestServeAudioFileRevalidatesWithETag(t *testing.T) {
 	if got := first.Header().Get("Cache-Control"); got != "private, no-cache" {
 		t.Fatalf("Cache-Control = %q", got)
 	}
-	if rec := get("If-None-Match", etag); rec.Code != http.StatusNotModified || rec.Body.Len() != 0 {
+	if rec := get("/api/songs/track/audio?v=v1", "", ""); rec.Header().Get("Cache-Control") != "private, no-cache" {
+		t.Fatalf("stale version Cache-Control = %q, want private, no-cache", rec.Header().Get("Cache-Control"))
+	}
+	if rec := get("/api/songs/track/audio?v=v2", "", ""); rec.Header().Get("Cache-Control") != "private, max-age=31536000, immutable" {
+		t.Fatalf("current version Cache-Control = %q, want immutable", rec.Header().Get("Cache-Control"))
+	}
+	if rec := get("/api/songs/track/audio", "If-None-Match", etag); rec.Code != http.StatusNotModified || rec.Body.Len() != 0 {
 		t.Fatalf("revalidation status = %d, body = %d bytes", rec.Code, rec.Body.Len())
 	}
-	if rec := get("Range", "bytes=2-4"); rec.Code != http.StatusPartialContent || rec.Body.String() != "234" {
+	if rec := get("/api/songs/track/audio?v=v2", "Range", "bytes=2-4"); rec.Code != http.StatusPartialContent || rec.Body.String() != "234" {
 		t.Fatalf("range status = %d, body = %q", rec.Code, rec.Body.String())
 	}
 
@@ -129,7 +135,7 @@ func TestServeAudioFileRevalidatesWithETag(t *testing.T) {
 	if err := os.Rename(replacement, path); err != nil {
 		t.Fatal(err)
 	}
-	rec := get("If-None-Match", etag)
+	rec := get("/api/songs/track/audio", "If-None-Match", etag)
 	if rec.Code != http.StatusOK || rec.Body.String() != "new audio bytes" || rec.Header().Get("ETag") == etag {
 		t.Fatalf("after replacement status = %d, body = %q, ETag = %q", rec.Code, rec.Body.String(), rec.Header().Get("ETag"))
 	}

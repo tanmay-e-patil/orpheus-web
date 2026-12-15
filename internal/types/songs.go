@@ -62,6 +62,13 @@ type SaveLyricsRequest struct {
 	SyncedLyrics string `json:"syncedLyrics"`
 }
 
+func AudioVersion(updatedAt time.Time) string {
+	if updatedAt.IsZero() {
+		return ""
+	}
+	return strconv.FormatInt(updatedAt.UTC().UnixNano(), 36)
+}
+
 func SongPageRevision(songs []LibrarySong) string {
 	var out strings.Builder
 	for i, song := range songs {

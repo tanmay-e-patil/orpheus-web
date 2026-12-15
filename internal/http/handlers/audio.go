@@ -50,14 +50,14 @@ func StreamSongAudio(db *store.Store, libraryPath string) http.HandlerFunc {
 			Error(w, http.StatusNotFound, "audio_missing", "Audio file missing")
 			return
 		}
-		serveAudioFile(w, r, path)
+		serveAudioFile(w, r, path, types.AudioVersion(song.UpdatedAt))
 	}
 }
 
-// serveAudioFile lets browsers keep audio and revalidate it cheaply. The
-// consumer replaces files atomically (rename), so modification time plus size
-// identifies a version; replays get 304 instead of re-downloading the file.
-func serveAudioFile(w http.ResponseWriter, r *http.Request, path string) {
+// serveAudioFile serves audio with immutable caching when the request carries
+// the song's current ?v= version token (zero-RTT replay/prefetch), and falls
+// back to ETag revalidation for unversioned or stale URLs.
+func serveAudioFile(w http.ResponseWriter, r *http.Request, path, expectedVersion string) {
 	file, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -75,9 +75,13 @@ func serveAudioFile(w http.ResponseWriter, r *http.Request, path string) {
 	}
 	w.Header().Set("Content-Type", "audio/mp4")
 	w.Header().Set("Accept-Ranges", "bytes")
-	// private: per-user auth; no-cache: always revalidate so deleted or
-	// regenerated songs are never served from a stale browser copy.
-	w.Header().Set("Cache-Control", "private, no-cache")
+	if expectedVersion != "" && r.URL.Query().Get("v") == expectedVersion {
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	} else {
+		// private: per-user auth; no-cache: always revalidate so deleted or
+		// regenerated songs are never served from a stale browser copy.
+		w.Header().Set("Cache-Control", "private, no-cache")
+	}
 	w.Header().Set("ETag", audioETag(info))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	http.ServeContent(w, r, filepath.Base(path), info.ModTime(), file)

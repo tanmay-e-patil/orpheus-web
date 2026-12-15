@@ -65,3 +65,12 @@ it('allows a retry after a failed prefetch', async () => {
   await prefetchSongAudio(song('retry'), fetchImpl);
   expect(fetchImpl).toHaveBeenCalledTimes(1);
 });
+
+it('supports high-priority pre-warming on pointerdown', async () => {
+  const fetchImpl = ok();
+  await prefetchSongAudio(song('clicked'), fetchImpl, 'high');
+  expect(fetchImpl).toHaveBeenCalledWith('/api/songs/clicked/audio', {
+    credentials: 'same-origin',
+    priority: 'high',
+  });
+});

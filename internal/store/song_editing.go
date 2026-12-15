@@ -195,7 +195,7 @@ func librarySongSelect() string {
 	return `
 		select songs.id, songs.name, songs.artist_name, songs.album_name, songs.album_art, songs.duration, songs.yt_video_id,
 		       songs.lyrics, songs.synced_lyrics, songs.is_lyrics_available, songs.is_available,
-		       coalesce(usp.play_count, 0),
+		       coalesce(usp.play_count, 0), songs.updated_at,
 		       yt_music_videos.id, yt_music_videos.title, yt_music_videos.thumbnail, yt_music_videos.channel_title,
 		       yt_music_videos.published_at, yt_music_videos.duration, yt_music_videos.view_count
 		from songs
@@ -210,8 +210,9 @@ func scanLibrarySongWithSource(row rowScanner) (types.LibrarySong, *types.YouTub
 	var song types.LibrarySong
 	var lyrics, syncedLyrics sql.NullString
 	var isLyrics sql.NullBool
+	var updatedAt time.Time
 	var vidID, title, thumb, channel, published, duration, views sql.NullString
-	if err := row.Scan(&song.TrackID, &song.Name, &song.ArtistName, &song.AlbumName, &song.AlbumArt, &song.Duration, &song.YoutubeVideoID, &lyrics, &syncedLyrics, &isLyrics, &song.IsAvailable, &song.PlayCount, &vidID, &title, &thumb, &channel, &published, &duration, &views); err != nil {
+	if err := row.Scan(&song.TrackID, &song.Name, &song.ArtistName, &song.AlbumName, &song.AlbumArt, &song.Duration, &song.YoutubeVideoID, &lyrics, &syncedLyrics, &isLyrics, &song.IsAvailable, &song.PlayCount, &updatedAt, &vidID, &title, &thumb, &channel, &published, &duration, &views); err != nil {
 		return types.LibrarySong{}, nil, err
 	}
 	if lyrics.Valid {
@@ -225,7 +226,7 @@ func scanLibrarySongWithSource(row rowScanner) (types.LibrarySong, *types.YouTub
 		song.IsLyricsAvailable = &v
 	}
 	if song.IsAvailable {
-		song.AudioURL = librarySongAudioURL(song.TrackID, song.YoutubeVideoID)
+		song.AudioURL = librarySongAudioURL(song.TrackID, audioURLRevision(updatedAt, song.YoutubeVideoID))
 	}
 	if !vidID.Valid {
 		return song, nil, nil

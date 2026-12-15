@@ -92,7 +92,7 @@ func (s *Store) FetchSongsPage(ctx context.Context, opts FetchSongsOptions) (typ
 	query := `
 		select songs.id, songs.name, songs.artist_name, songs.album_name, songs.album_art, songs.duration, songs.yt_video_id,
 		       songs.lyrics, songs.synced_lyrics, songs.is_lyrics_available, songs.is_available,
-		       coalesce(usp.play_count, 0), songs.created_at
+		       coalesce(usp.play_count, 0), songs.created_at, songs.updated_at
 		from songs
 		left join user_song_plays usp on usp.track_id = songs.id and usp.user_id = $2
 		where songs.deleted_at IS NULL
@@ -130,6 +130,7 @@ func (s *Store) FetchSongsPage(ctx context.Context, opts FetchSongsOptions) (typ
 		var song types.LibrarySong
 		var lyrics, syncedLyrics sql.NullString
 		var isLyrics sql.NullBool
+		var updatedAt time.Time
 		if err := rows.Scan(
 			&song.TrackID,
 			&song.Name,
@@ -144,6 +145,7 @@ func (s *Store) FetchSongsPage(ctx context.Context, opts FetchSongsOptions) (typ
 			&song.IsAvailable,
 			&song.PlayCount,
 			&song.CreatedAt,
+			&updatedAt,
 		); err != nil {
 			return types.SongsPageResponse{}, err
 		}
@@ -158,7 +160,7 @@ func (s *Store) FetchSongsPage(ctx context.Context, opts FetchSongsOptions) (typ
 			song.IsLyricsAvailable = &value
 		}
 		if song.IsAvailable {
-			song.AudioURL = librarySongAudioURL(song.TrackID, song.YoutubeVideoID)
+			song.AudioURL = librarySongAudioURL(song.TrackID, audioURLRevision(updatedAt, song.YoutubeVideoID))
 		}
 		songs = append(songs, song)
 	}
@@ -184,6 +186,13 @@ func (s *Store) FetchSongsPage(ctx context.Context, opts FetchSongsOptions) (typ
 		HasMore:      hasMore,
 		PageRevision: types.SongPageRevision(songs),
 	}, nil
+}
+
+func audioURLRevision(updatedAt time.Time, fallback string) string {
+	if v := types.AudioVersion(updatedAt); v != "" {
+		return v
+	}
+	return fallback
 }
 
 func librarySongAudioURL(trackID, revision string) string {

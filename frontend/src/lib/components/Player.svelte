@@ -32,6 +32,7 @@
     seek,
     setQueue,
   } from '$lib/core/player-store.svelte';
+  import { prefetchSongAudio } from '$lib/core/audio-prefetch';
   import { clock } from '$lib/music';
   import { playerDismiss } from '$lib/player-dismiss';
   let videoComponent: { activate(fullscreen?: boolean): void } | undefined =
@@ -390,6 +391,10 @@
           <div class="queue-list">
             {#each player.queue as queued, index}<button
                 class:current={index === player.currentIndex}
+                onpointerdown={() => {
+                  if (index !== player.currentIndex)
+                    prefetchSongAudio(queued, fetch, 'high');
+                }}
                 onclick={() => setQueue(player.queue, index)}
               >
                 <Artwork src={queued.albumArt} size="small" /><span>

@@ -233,7 +233,7 @@ func (c *LibraryCache) loadSongs(ctx context.Context) (*songsSnapshot, error) {
 			song.IsLyricsAvailable = &value
 		}
 		if song.IsAvailable {
-			song.AudioURL = librarySongAudioURL(song.TrackID, song.YoutubeVideoID)
+			song.AudioURL = librarySongAudioURL(song.TrackID, audioURLRevision(updatedAt, song.YoutubeVideoID))
 		}
 		snap.artistRank[song.TrackID] = len(snap.byArtist)
 		snap.byArtist = append(snap.byArtist, song)
