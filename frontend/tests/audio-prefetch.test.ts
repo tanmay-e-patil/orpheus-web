@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  abortAudioPrefetch,
   prefetchSongAudio,
   resetAudioPrefetch,
   songAudioUrl,
@@ -37,10 +38,13 @@ it('prefetches the next song once with credentials and low priority', async () =
   await prefetchSongAudio(song('next'), fetchImpl);
   expect(prefetchSongAudio(song('next'), fetchImpl)).toBeNull();
   expect(fetchImpl).toHaveBeenCalledTimes(1);
-  expect(fetchImpl).toHaveBeenCalledWith('/api/songs/next/audio', {
-    credentials: 'same-origin',
-    priority: 'low',
-  });
+  expect(fetchImpl).toHaveBeenCalledWith(
+    '/api/songs/next/audio',
+    expect.objectContaining({
+      credentials: 'same-origin',
+      priority: 'low',
+    }),
+  );
 });
 
 it('skips missing, unavailable songs and constrained connections', () => {
@@ -66,11 +70,23 @@ it('allows a retry after a failed prefetch', async () => {
   expect(fetchImpl).toHaveBeenCalledTimes(1);
 });
 
-it('supports high-priority pre-warming on pointerdown', async () => {
-  const fetchImpl = ok();
-  await prefetchSongAudio(song('clicked'), fetchImpl, 'high');
-  expect(fetchImpl).toHaveBeenCalledWith('/api/songs/clicked/audio', {
-    credentials: 'same-origin',
-    priority: 'high',
-  });
+it('aborts an in-flight prefetch so <audio> does not block on the HTTP cache lock', async () => {
+  let capturedSignal: AbortSignal | undefined;
+  const pending = vi.fn(
+    (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        capturedSignal = init?.signal ?? undefined;
+        capturedSignal?.addEventListener('abort', () =>
+          reject(new DOMException('Aborted', 'AbortError')),
+        );
+      }),
+  ) as unknown as typeof fetch;
+  const promise = prefetchSongAudio(song('inflight'), pending);
+  expect(capturedSignal?.aborted).toBe(false);
+  abortAudioPrefetch('/api/songs/inflight/audio');
+  expect(capturedSignal?.aborted).toBe(true);
+  await promise;
+  const retry = ok();
+  await prefetchSongAudio(song('inflight'), retry);
+  expect(retry).toHaveBeenCalledTimes(1);
 });

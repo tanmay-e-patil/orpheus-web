@@ -143,10 +143,10 @@ it('reports playback start time for new songs', async () => {
   expect(reports()[1]).toEqual(expect.objectContaining({ trigger: 'auto' }));
 });
 
-it('preloads audio aggressively and avoids redundant load() calls when switching tracks', async () => {
+it('preloads audio aggressively and resets the element with load() when switching tracks', async () => {
   const { store, audio } = await start();
   expect(audio.preload).toBe('auto');
-  expect(audio.loadCalls).toBe(0);
+  expect(audio.loadCalls).toBe(1);
   store.next();
-  expect(audio.loadCalls).toBe(0);
+  expect(audio.loadCalls).toBe(2);
 });

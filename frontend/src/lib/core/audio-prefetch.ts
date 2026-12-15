@@ -5,6 +5,7 @@ type ConnectionInfo = { saveData?: boolean; effectiveType?: string };
 const MAX_REMEMBERED = 50;
 const prefetched = new Set<string>();
 const completed = new Set<string>();
+const inFlight = new Map<string, AbortController>();
 
 export function songAudioUrl(song: Song | null | undefined): string {
   if (!song) return '';
@@ -22,18 +23,15 @@ function constrainedConnection(): boolean {
   );
 }
 
-export type PrefetchPriority = 'low' | 'high';
-
 /**
- * Warms the browser HTTP cache with a song's audio so clicking or skipping to
- * it starts without a network round trip. Versioned audio URLs are served with
- * `Cache-Control: private, max-age=31536000, immutable`; unversioned URLs fall
- * back to ETag revalidation (304).
+ * Warms the browser HTTP cache with the next queued song's audio so skipping
+ * to it starts without a network round trip. Versioned audio URLs are served
+ * with `Cache-Control: private, max-age=31536000, immutable`; unversioned URLs
+ * fall back to ETag revalidation (304).
  */
 export function prefetchSongAudio(
   song: Song | null | undefined,
   fetchImpl: typeof fetch = fetch,
-  priority: PrefetchPriority = 'low',
 ): Promise<void> | null {
   if (!song?.trackId || song.isAvailable === false) return null;
   const url = songAudioUrl(song);
@@ -43,19 +41,41 @@ export function prefetchSongAudio(
     completed.clear();
   }
   prefetched.add(url);
+  const controller = new AbortController();
+  inFlight.set(url, controller);
   return fetchImpl(url, {
     credentials: 'same-origin',
-    priority,
+    priority: 'low',
+    signal: controller.signal,
   } as RequestInit)
     .then(async (response) => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       // The body must be read to completion for the cache entry to be complete.
       await response.blob();
-      completed.add(url);
+      if (inFlight.get(url) === controller) {
+        completed.add(url);
+      }
     })
     .catch(() => {
       prefetched.delete(url);
+    })
+    .finally(() => {
+      if (inFlight.get(url) === controller) {
+        inFlight.delete(url);
+      }
     });
+}
+
+/**
+ * Cancels an in-flight prefetch for `url` before `<audio>` requests it so
+ * Chromium does not stall `<audio>` behind the HTTP cache writer lock.
+ */
+export function abortAudioPrefetch(url: string) {
+  const controller = inFlight.get(url);
+  if (!controller) return;
+  inFlight.delete(url);
+  prefetched.delete(url);
+  controller.abort();
 }
 
 export function isAudioPrefetched(url: string): boolean {
@@ -63,6 +83,8 @@ export function isAudioPrefetched(url: string): boolean {
 }
 
 export function resetAudioPrefetch() {
+  for (const controller of inFlight.values()) controller.abort();
+  inFlight.clear();
   prefetched.clear();
   completed.clear();
 }

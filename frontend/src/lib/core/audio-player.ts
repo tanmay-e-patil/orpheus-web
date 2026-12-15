@@ -10,6 +10,7 @@ import {
 } from './player-store.svelte';
 import { notify } from '../notifications';
 import {
+  abortAudioPrefetch,
   isAudioPrefetched,
   prefetchSongAudio,
   songAudioUrl,
@@ -134,9 +135,11 @@ export function initAudioPlayer() {
       console.info('Loading song audio', { trackId: song.trackId, audioUrl });
       loadedAudioUrl = audioUrl;
       playbackStart.loaded();
+      abortAudioPrefetch(audioUrl);
       const targetSrc = new URL(audioUrl, window.location.href).href;
       if (audio.src !== targetSrc) {
         audio.src = audioUrl;
+        audio.load();
       } else if (audio.readyState >= 2) {
         audio.currentTime = 0;
       } else {

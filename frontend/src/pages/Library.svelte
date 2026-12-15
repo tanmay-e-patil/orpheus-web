@@ -28,7 +28,6 @@
     updateQueueSong,
     updateSongAlbumArt,
   } from '$lib/core/player-store.svelte';
-  import { prefetchSongAudio } from '$lib/core/audio-prefetch';
   import {
     readAllCachedSongs,
     upsertSongsPage,
@@ -50,7 +49,6 @@
   let observer: IntersectionObserver | undefined;
   let boundary: HTMLDivElement;
   let artTimer: ReturnType<typeof setTimeout>;
-  let hoverPrefetchTimer: ReturnType<typeof setTimeout> | undefined;
   let disposed = false;
   const failedArtwork = new Set<string>();
   const refreshedArtwork = new Set<string>();
@@ -183,21 +181,6 @@
         results.findIndex((item) => item.trackId === song.trackId),
       );
   }
-  function scheduleHoverPrefetch(song: Song) {
-    clearTimeout(hoverPrefetchTimer);
-    if (!song.isAvailable || player.song?.trackId === song.trackId) return;
-    hoverPrefetchTimer = setTimeout(() => {
-      prefetchSongAudio(song, fetch, 'low');
-    }, 120);
-  }
-  function cancelHoverPrefetch() {
-    clearTimeout(hoverPrefetchTimer);
-  }
-  function warmOnPress(song: Song) {
-    clearTimeout(hoverPrefetchTimer);
-    if (!song.isAvailable || player.song?.trackId === song.trackId) return;
-    prefetchSongAudio(song, fetch, 'high');
-  }
   onMount(() => {
     const availabilityController = new AbortController();
     const pendingAvailability = new Set<string>();
@@ -250,7 +233,6 @@
       availabilityController.abort();
       offDeleted();
       clearTimeout(artTimer);
-      clearTimeout(hoverPrefetchTimer);
       observer?.disconnect();
     };
   });
@@ -369,9 +351,6 @@
           </span>
           <button
             class="song-main"
-            onpointerenter={() => scheduleHoverPrefetch(song)}
-            onpointerleave={cancelHoverPrefetch}
-            onpointerdown={() => warmOnPress(song)}
             onclick={() => select(song)}
             aria-label={`Play ${song.name}`}
           >
