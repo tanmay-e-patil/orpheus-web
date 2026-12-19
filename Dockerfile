@@ -7,7 +7,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 COPY frontend/ ./
 RUN bun run build
 
-FROM golang:1.27.4-alpine3.24 AS build
+FROM golang:1.27.5-alpine3.24 AS build
 
 RUN apk add --no-cache --upgrade "ca-certificates>=20261020-r0" \
     && update-ca-certificates \
